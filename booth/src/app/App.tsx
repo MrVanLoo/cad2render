@@ -39,9 +39,12 @@ function rendererPrefFromUrl(): 'auto' | 'webgl' {
   return new URLSearchParams(location.search).get('renderer') === 'webgl' ? 'webgl' : 'auto';
 }
 
-/** The other cad2 tools. New tabs, so a click never loses the model and its overrides. */
+/**
+ * The other cad2 tools. New tabs, so a click never loses the model and its overrides. The school
+ * network blocks GitHub Pages for students; cad2ascope has another address, the other two don't.
+ */
 const CAD2_TOOLS = [
-  { name: 'cad2ascope', url: 'https://frc1076.github.io/cad2ascope/' },
+  { name: 'cad2ascope', url: 'https://cad2ascope.pages.dev' },
   { name: 'cad2yaps', url: 'https://frc1076.github.io/cad2yaps/' },
   { name: 'cad2mosim-mod', url: 'https://frc1076.github.io/cad2mosim-mod/' },
 ] as const;

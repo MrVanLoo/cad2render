@@ -6,6 +6,7 @@
   --page: #262626;
   --mat: #3a3a3a; /* around the picture */
   --ink: #f2f2f2;
+  --off: #a6a6a6; /* a button that can't be used yet: at least 4.5:1 on the page */
   --on-spot: #26222e;
   --main: #7a60b3; /* Pioneer Purple is too dark to see on this gray */
   --slider: #b9a3e8;
@@ -16,6 +17,7 @@
   --page: #dcdcdc;
   --mat: #c6c6c6;
   --ink: #26222e;
+  --off: #595959;
   --main: var(--purple);
   --slider: var(--purple);
 }
@@ -41,9 +43,11 @@ button, .button, select {
 }
 .button { display: inline-block; }
 button:hover:not(:disabled), .button:hover { text-decoration: underline; text-underline-offset: 3px; }
-button:disabled { opacity: 0.55; cursor: default; }
 button[aria-pressed='true'] { background: var(--spot); border-color: var(--ink); color: var(--on-spot); font-weight: 600; }
 button.primary { padding-inline: 22px; border-color: var(--main); background: var(--main); color: #fff; font-weight: 600; }
+/* Off: a dashed outline, thin type and no fill, so it doesn't rest on color alone. Never opacity,
+   which fades the label too: these are the first buttons a student sees. */
+button:disabled { border: 2px dashed var(--off); background: none; color: var(--off); font-weight: 300; cursor: default; }
 select { min-width: 0; max-width: 100%; padding: 0 4px; border-width: 0 0 2px; }
 option { background: var(--page); color: var(--ink); }
 input[type='checkbox'] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--slider); }

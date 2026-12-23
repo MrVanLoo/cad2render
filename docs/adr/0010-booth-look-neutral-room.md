@@ -23,8 +23,11 @@ a render changes how a student judges its materials, so the booth can't copy tha
    default; the switch is Claude's reading of the word. The theme is CSS only. It never reaches the
    renderer, the PNG or the setup file, and `e2e/theme.spec.ts` checks that.
 5. **Messages use words and outlines,** not yellow and red. An error's outline is heavier. A
-   "fallback" material has a dashed outline.
-6. **Fonts are inside the stylesheet** as `data:` URLs in both builds, so `font-src` is `data:` alone. A
+   "fallback" material has a dashed outline. A button that can't be used yet has a dashed outline, thin
+   type and no fill, and its label keeps at least 4.5:1 contrast, though WCAG exempts it: "Render" and
+   the save buttons start that way.
+6. **Fonts are inside the stylesheet** as `data:` URLs in both builds, so `font-src` is `data:` alone
+   (`pnpm dev` also allows `'self'`, because Vite serves them as files there). A
    browser fetches a font file when text first uses it, which would break the no-network rule.
 
 ## Consequences

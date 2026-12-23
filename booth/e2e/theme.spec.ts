@@ -9,6 +9,43 @@ const pageColor = (page: Page): Promise<string> => page.evaluate(() => getComput
 const DARK = 'rgb(38, 38, 38)';
 const LIGHT = 'rgb(220, 220, 220)';
 
+/** Label contrast (WCAG) of each disabled button, counting opacity, against the first solid color behind it. */
+const disabledContrast = (page: Page): Promise<Record<string, number>> =>
+  page.evaluate(() => {
+    const rgba = (c: string): number[] => {
+      const [r = 0, g = 0, b = 0, a = 1] = (c.match(/[\d.]+/g) ?? []).map(Number);
+      return [r, g, b, a];
+    };
+    const luminance = (c: number[]): number => {
+      const [r = 0, g = 0, b = 0] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const over = (top: number[], alpha: number, under: number[]): number[] => under.map((u, i) => alpha * (top[i] ?? 0) + (1 - alpha) * u);
+    const out: Record<string, number> = {};
+    for (const el of document.querySelectorAll<HTMLButtonElement>('button:disabled')) {
+      let behind = el.parentElement;
+      while (behind && rgba(getComputedStyle(behind).backgroundColor)[3] !== 1) behind = behind.parentElement;
+      const page = rgba(getComputedStyle(behind ?? document.body).backgroundColor).slice(0, 3);
+      const style = getComputedStyle(el);
+      const opacity = Number(style.opacity);
+      const fill = rgba(style.backgroundColor);
+      const text = rgba(style.color);
+      const back = over(fill, (fill[3] ?? 1) * opacity, page);
+      const label = over(over(text, text[3] ?? 1, over(fill, fill[3] ?? 1, page)), opacity, page);
+      const [hi = 0, lo = 0] = [luminance(label), luminance(back)].sort((a, b) => b - a);
+      out[el.textContent?.trim() ?? ''] = Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+    }
+    return out;
+  });
+
+/** Render, Save PNG and Save setup are off until a model is in, and must still be readable. */
+async function expectReadableWhenOff(page: Page, label: string): Promise<void> {
+  const ratios = await disabledContrast(page);
+  console.log(`disabled buttons ${test.info().project.name} ${label}: ${JSON.stringify(ratios)}`);
+  expect(Object.keys(ratios)).toEqual(expect.arrayContaining(['Render', 'Save PNG', 'Save setup']));
+  for (const [name, ratio] of Object.entries(ratios)) expect.soft(ratio, `${name}, ${label}`).toBeGreaterThanOrEqual(4.5);
+}
+
 async function open(page: Page): Promise<void> {
   const url = test.info().project.use.baseURL;
   if (!url) throw new Error('project has no baseURL');
@@ -22,9 +59,19 @@ test('opens in dark on a computer set to light, and remembers a switch to light'
   const group = page.getByRole('group', { name: 'Theme' });
   expect(await pageColor(page)).toBe(DARK);
   await expect(group.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
+  await expectReadableWhenOff(page, 'dark');
+  // cad2ascope's address is the one the school network lets students open.
+  for (const [name, url] of [
+    ['cad2ascope', 'https://cad2ascope.pages.dev'],
+    ['cad2yaps', 'https://frc1076.github.io/cad2yaps/'],
+    ['cad2mosim-mod', 'https://frc1076.github.io/cad2mosim-mod/'],
+  ] as const) {
+    await expect(page.locator('header nav').getByRole('link', { name })).toHaveAttribute('href', url);
+  }
 
   await group.getByRole('button', { name: 'Light' }).click();
   expect(await pageColor(page)).toBe(LIGHT);
+  await expectReadableWhenOff(page, 'light');
   await expect(group.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true');
   await expect(group.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'false');
 

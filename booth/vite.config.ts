@@ -63,8 +63,8 @@ function boothAssets(): Plugin {
 
 // ---------------------------------------------------------------------------------------------
 // Content-Security-Policy. connect-src 'none' makes "no network after load" something the
-// browser enforces. Dev needs a websocket for HMR and inline <style> tags for CSS, so dev gets a
-// relaxed policy and builds get the strict one.
+// browser enforces. Dev needs a websocket for HMR, inline <style> tags for CSS and the fonts as files,
+// so dev gets a relaxed policy and builds get the strict one.
 // ---------------------------------------------------------------------------------------------
 const STRICT = {
   'default-src': ["'none'"],
@@ -97,7 +97,12 @@ function csp(mode: 'dev' | 'build' | 'single'): Plugin {
         let policy: Policy = STRICT;
         // BOOTH_DEV_STRICT_CSP=1 keeps the build policy in dev, to see what it breaks.
         if (mode === 'dev' && process.env.BOOTH_DEV_STRICT_CSP !== '1') {
-          policy = { ...STRICT, 'style-src': ["'self'", "'unsafe-inline'"], 'connect-src': ["'self'", 'ws:', 'wss:'] };
+          policy = {
+            ...STRICT,
+            'style-src': ["'self'", "'unsafe-inline'"],
+            'font-src': ["'self'", 'data:'],
+            'connect-src': ["'self'", 'ws:', 'wss:'],
+          };
         }
         // The single-file build gets hashes for its inline script and style after bundling.
         return html.replace('%BOOTH_CSP%', mode === 'single' ? '%BOOTH_CSP_SINGLE%' : cspMeta(policy));
