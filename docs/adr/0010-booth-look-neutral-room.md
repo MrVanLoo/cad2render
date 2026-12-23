@@ -27,7 +27,8 @@ a render changes how a student judges its materials, so the booth can't copy tha
    type and no fill, and its label keeps at least 4.5:1 contrast, though WCAG exempts it: "Render" and
    the save buttons start that way.
 6. **Fonts are inside the stylesheet** as `data:` URLs in both builds, so `font-src` is `data:` alone
-   (`pnpm dev` also allows `'self'`, because Vite serves them as files there). A
+   (`pnpm dev` also allows `'self'`, because Vite serves them as files there; the same goes for the BVH
+   worker). A
    browser fetches a font file when text first uses it, which would break the no-network rule.
 
 7. **One screen.** The picture takes the space that is left. Under it, always in view: quality, Render,
@@ -47,9 +48,10 @@ What this gives up: one group of settings at a time, so lighting and parts can't
   bars at its sides, and the click-to-focus math counted them as picture.
 - Browser tests open a tab before they use what is in it (`e2e/ui.ts`), and axe scans every tab.
 
-- `booth/src/look/cad2.css` and `booth/src/look/fonts/` are a temporary copy from cad2ascope. When
-  cad2ascope 0.8.0 ships its colors-and-fonts file, a copy pinned to that tag replaces them, with a
-  check that the two match. What only the booth needs stays in `src/app/styles.css`.
+- `booth/src/look/tokens.css` and `booth/src/look/fonts/` are an unchanged copy from cad2ascope v0.8.0.
+  `pinned.json` beside them has each file's SHA-256, and a unit test checks the copy without using the
+  network. `data-tool="render"` on `<html>` picks marigold. What only the booth needs stays in
+  `src/app/styles.css`, which loads second because it replaces the shared ink and color scheme.
 - The copied CSS is BSD-3-Clause and the fonts are under the SIL Open Font License. Their texts ship in
   `licenses/`. The booth itself stays MIT.
 - `booth.html` grew by about 0.1 MB, to 11.2 MB of its 15 MB limit.

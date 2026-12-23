@@ -1,6 +1,7 @@
 /* The booth's own look (ADR 0010): neutral gray everywhere, so no color sits beside the picture.
-   Marigold marks what is selected, purple is the Render button. The shared colors and fonts are in
-   ../look/cad2.css. index.html starts in dark; the Theme buttons change data-theme. */
+   Marigold marks what is selected, purple is the Render button. The shared colors and fonts are
+   in ../look/tokens.css, loaded first: this file replaces its --ink and color-scheme, so the booth
+   doesn't follow the computer's theme. index.html starts in dark; the Theme buttons change data-theme. */
 :root {
   color-scheme: dark;
   --page: #262626;
