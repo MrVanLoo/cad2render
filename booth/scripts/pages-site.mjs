@@ -9,7 +9,7 @@
 //   <out>/dist/         the multi-file build
 //   <out>/booth.html    the single-file build
 //
-// Both builds use relative URLs (vite base './'), so they work under the /OnshapeRenderKit/
+// Both builds use relative URLs (vite base './'), so they work under the /cad2render/
 // project subpath without a Pages-only base.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

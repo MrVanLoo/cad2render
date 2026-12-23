@@ -1,7 +1,7 @@
 [project]
 name = "renderq"
 version = "0.1.0"
-description = "Render Kit render queue: Onshape GLBs to Blender Cycles renders on the teacher M5"
+description = "cad2render render queue: Onshape GLBs to Blender Cycles renders on the teacher M5"
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.28.1",

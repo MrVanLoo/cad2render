@@ -1,6 +1,7 @@
 # Build progress (local M5 sessions)
 
-Updated 2026-11-26. Repo: `MrVanLoo/OnshapeRenderKit` (private).
+Updated 2026-11-26. Repo: `MrVanLoo/cad2render` (public; called
+`OnshapeRenderKit` until 2026-12-23).
 Everything below was built without the fixture models. Students use Chrome only for now (ADR 0006,
 2026-11-28). Zero Onshape API or MCP calls so far. The one real Onshape GLB seen so far is
 Bill's IKEA Skadis board (S1 early evidence, not committed). Bill's to-dos are in [HUMAN-TODO.md](HUMAN-TODO.md).
@@ -51,7 +52,7 @@ Bill's IKEA Skadis board (S1 early evidence, not committed). Bill's to-dos are i
   - #28: housekeeping (S8 build warning, HUMAN-TODO link)
   - #29: Dependabot and the dependency audit
   - #30: the booth published to GitHub Pages for development; it's live at
-    https://mrvanloo.github.io/OnshapeRenderKit/booth.html. That build has no HDRIs or textures.
+    https://mrvanloo.github.io/cad2render/booth.html. That build has no HDRIs or textures.
   - #31: the queue run end to end on synthetic RK stand-ins
   - #32: booth acceptance tests on the stand-ins
   - #33: a WCAG 2.1 AA pass with axe-core e2e

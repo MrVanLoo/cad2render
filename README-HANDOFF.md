@@ -1,5 +1,9 @@
 # Onshape Render Kit: handoff package
 
+> The project is now called **cad2render**, and its repo is
+> [MrVanLoo/cad2render](https://github.com/MrVanLoo/cad2render). This page is the original handoff from
+> November 2026 and keeps the old names. Start with [README.md](README.md) instead.
+
 This folder is the starting point of the `onshape-render-kit` repo. Unzip it into an empty repo, commit it, and Claude Code has everything it needs to begin.
 
 `docs/plan.md` is a snapshot of the dev plan as of November 24, 2026. From the first commit on, the repo copy is the source of truth. Make plan changes there, not in the original doc.

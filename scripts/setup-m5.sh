@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup of the dev tools Render Kit needs on Bill's M5.
+# One-time setup of the dev tools cad2render needs on Bill's M5.
 # Installs uv, Python 3.12, and pnpm with Homebrew, skipping anything already present,
 # then installs project dependencies and runs the same checks CI runs.
 # Safe to rerun. Never touches Onshape keys or student data.

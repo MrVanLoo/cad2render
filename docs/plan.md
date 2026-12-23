@@ -1,10 +1,10 @@
-# Onshape Render Kit: dev plan for Claude Code
+# cad2render: dev plan for Claude Code
 
-As of November 24, 2026. Author: Bill Van Loo. Drawings live in `docs/drawings/`. Fixture build drawings and specs live in `docs/fixture-drawings.md`.
+As of November 24, 2026, when the project was called Onshape Render Kit ("Render Kit" below). Author: Bill Van Loo. Drawings live in `docs/drawings/`. Fixture build drawings and specs live in `docs/fixture-drawings.md`.
 
 ## Summary and constraints
 
-Build one monorepo, `onshape-render-kit`, with a shared material library at its center and three components around it:
+Build one monorepo, `cad2render`, with a shared material library at its center and three components around it:
 
 - A FeatureScript that tags parts with render materials.
 - A browser render booth students use every day.
@@ -67,7 +67,7 @@ Splitting into separate repos only makes sense later, for example if the booth g
 ### Repo layout
 
 ```
-onshape-render-kit/
+cad2render/
 ├── CLAUDE.md
 ├── README.md
 ├── docs/

@@ -1,6 +1,6 @@
 # renderq
 
-The Render Kit render queue (docs/plan.md, Component C). It turns GLB files into a standard image
+The cad2render render queue (docs/plan.md, Component C). It turns GLB files into a standard image
 set rendered by Blender Cycles on the M5's Metal GPU, with a contact sheet, a provenance JSON, and
 an optional turntable MP4, delivered to a local outbox.
 
