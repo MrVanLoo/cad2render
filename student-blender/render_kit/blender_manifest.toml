@@ -4,7 +4,7 @@ id = "render_kit"
 version = "0.1.0"
 name = "Render Kit"
 tagline = "Render an Onshape GLB with its Render Booth setup file"
-maintainer = "Onshape Render Kit"
+maintainer = "cad2render"
 type = "add-on"
 
 blender_version_min = "4.2.0"

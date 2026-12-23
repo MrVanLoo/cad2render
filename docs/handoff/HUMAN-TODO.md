@@ -112,7 +112,7 @@ checks below, blocks force pushes and deletion, and has no bypass. The steps are
 This makes GitHub refuse any change to `main` that didn't come through a pull request with green
 CI, including a mistaken direct push by Claude. Steps (about 5 minutes, using rulesets):
 
-1. Open the repo's [Rulesets page](https://github.com/MrVanLoo/OnshapeRenderKit/settings/rules):
+1. Open the repo's [Rulesets page](https://github.com/MrVanLoo/cad2render/settings/rules):
    **Settings → Rules → Rulesets**.
 2. Click **New ruleset → New branch ruleset**.
 3. **Ruleset name:** `Protect main`. **Enforcement status:** **Active**.

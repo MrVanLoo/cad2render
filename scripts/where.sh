@@ -5,7 +5,7 @@
 root="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 os="$(uname -s 2>/dev/null || echo unknown)"
 
-echo "== Render Kit environment check =="
+echo "== cad2render environment check =="
 if [ "$os" = "Darwin" ]; then
   echo "Environment: macOS, so this is Bill's M5 (local). M5-only steps are allowed."
 else

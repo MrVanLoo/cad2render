@@ -1,10 +1,18 @@
-# Onshape Render Kit
+# cad2render
 
-Three tools that make realistic renders of Onshape CAD for a high school engineering class:
+Realistic renders of Onshape CAD for a high school engineering class. cad2render was called
+Onshape Render Kit until December 2026, and it is one of the cad2 tools, with
+[cad2ascope](https://github.com/FRC1076/cad2ascope). It has three parts:
 
-- `featurescript/`: Render Prep, custom features that tag parts with render materials.
-- `booth/`: Render Booth, a static web app that path traces in the student's browser.
-- `render-queue/`: `renderq`, a Blender render queue on the teacher M5.
+- **Render Prep** (`featurescript/`): custom Onshape features that tag parts with render materials.
+- **Render Booth** (`booth/`): a static web app that path traces in the student's browser.
+- **The render queue** (`render-queue/`): `renderq`, which renders final images in Blender on the
+  teacher M5.
+
+The old name lives on where changing it would break something or lose data: the `RenderKit` keyword
+in saved PNGs, the `renderKit` attribute in Onshape, `RENDERKIT_HOME`, the Keychain service
+`renderkit-onshape`, the `~/Library/Application Support/RenderKit/` folder, the booth's address, and
+the Onshape documents. "Render Kit" in the docs means this project.
 
 They agree only through `shared/` (material library, codegen, resolver spec, presets, assets).
 See `docs/plan.md` for the full plan and `CLAUDE.md` for the working rules.

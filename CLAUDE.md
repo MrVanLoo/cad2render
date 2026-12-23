@@ -1,6 +1,9 @@
-# CLAUDE.md for onshape-render-kit
+# CLAUDE.md for cad2render
 
 ## What this repo is
+cad2render, called Onshape Render Kit until December 2026. The old name stays in formats, folder
+names, the Keychain and Onshape documents (README.md lists them). Don't rename those.
+
 Three tools that make realistic renders of Onshape CAD for a high school engineering class:
 a FeatureScript (featurescript/), a browser render booth (booth/), and a Blender render queue
 (render-queue/). They share data and specs in shared/. Read docs/plan.md and docs/spikes/
