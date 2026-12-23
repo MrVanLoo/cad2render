@@ -6,7 +6,7 @@
   --page: #262626;
   --mat: #3a3a3a; /* around the picture */
   --ink: #f2f2f2;
-  --off: #a6a6a6; /* a button that can't be used yet: at least 4.5:1 on the page */
+  --off: #b0b0b0; /* a button that can't be used yet: at least 4.5:1 on the page and on the mat */
   --on-spot: #26222e;
   --main: #7a60b3; /* Pioneer Purple is too dark to see on this gray */
   --slider: #b9a3e8;
@@ -17,7 +17,7 @@
   --page: #dcdcdc;
   --mat: #c6c6c6;
   --ink: #26222e;
-  --off: #595959;
+  --off: #4c4c4c;
   --main: var(--purple);
   --slider: var(--purple);
 }
