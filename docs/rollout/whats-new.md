@@ -1,0 +1,40 @@
+# What's new in the Render Booth
+
+For students and teachers. The version is at the top of the booth, next to **Save setup**.
+
+## 0.3.0
+
+Everything since 0.1.0. (0.2.0 was never put online.)
+
+### Your pictures look different
+
+- **Colors look like Onshape.** The booth starts with *Studio, white (like Onshape)*: your model on
+  white, with a soft shadow. Colors no longer look washed out.
+- **You control the light.** The **Lighting** tab has **Fill light** and a **Key light** with its own
+  strength, direction and height.
+- **4:5 and square pictures** no longer come out squashed when you pick the size after loading your model.
+
+### The booth is easier to use
+
+- **It fits on one screen.** The picture stays in view, with **Render**, **Save PNG** and the progress bar
+  under it. The settings are in five tabs: **Render**, **Camera**, **Scene**, **Lighting** and **Parts**.
+- **It opens in dark.** To change that, pick **Light** next to **Theme**. The theme never changes your
+  picture.
+- **Notes sit above the tabs.** Read any that start with **Check this**.
+- **Big models work better.** If a model is too big for your computer, the booth says so and tells you how
+  to export it again.
+- **Turning it in** (in the **Render** tab) explains which files make your final render.
+
+### If you used 0.1.0
+
+- **Old setup files still open.** Your materials, camera and scene settings come back.
+- **The picture won't match an old PNG.** The new colors and lighting apply to old setup files too. For the
+  look of a new project, open the **Scene** tab and pick *Studio, white (like Onshape)*, then save your
+  setup again.
+
+### For teachers
+
+- The address is the same, and models still never leave the student's computer.
+- The render queue uses the same new colors and lighting. Update the queue before you render setup files
+  from 0.3.0, so the final renders match the booth.
+- The [student handout](student-handout.md) describes this version.
