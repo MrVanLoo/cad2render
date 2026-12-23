@@ -496,9 +496,11 @@ materials, views, and environments are dropped with a warning instead of failing
 
 ## Look and themes
 
-The booth uses the cad2 tools' look over neutral gray (ADR 0010). `src/look/cad2.css` holds the colors
-and fonts that all the tools share, for now a hand copy from cad2ascope; `src/app/styles.css` holds the
-rest. The booth opens in dark whatever the computer is set to. **Theme** in the header switches to
+The booth uses the cad2 tools' look over neutral gray (ADR 0010). `src/look/tokens.css` and
+`src/look/fonts/` hold the colors and fonts that all the tools share, copied unchanged from cad2ascope
+v0.8.0. Don't edit them: `src/look/pinned.json` lists each file's SHA-256, and a unit test checks the
+copy. To move to a newer release, copy the files from its tag and update `pinned.json`.
+`src/app/styles.css` holds the rest and loads after them. The booth opens in dark whatever the computer is set to. **Theme** in the header switches to
 light, and `localStorage` (`render-booth-theme`) remembers it in that browser. The theme never changes
 the render, the PNG or the setup file. Fonts are built into the stylesheet as `data:` URLs, and their
 licenses ship in `licenses/`.

@@ -1,0 +1,52 @@
+{
+  "source": "https://github.com/FRC1076/cad2ascope",
+  "tag": "v0.8.0",
+  "commit": "1fa332f5e833f2493c773dc2a02e14d74bf035f5",
+  "files": [
+    {
+      "file": "src/look/tokens.css",
+      "upstream": "src/cad2ascope/app_static/tokens.css",
+      "sha256": "c3b68f122f2737d2f487b77610ec4d63ddfd5ed490713d5b95f8068699997cc6"
+    },
+    {
+      "file": "src/look/fonts/lexend-latin-300-normal.woff2",
+      "upstream": "src/cad2ascope/app_static/fonts/lexend-latin-300-normal.woff2",
+      "sha256": "9340fe7288862e1716e5ac6a29bedd7faa2c3e3f943f7710ce54a3d732e63cf7"
+    },
+    {
+      "file": "src/look/fonts/lexend-latin-400-normal.woff2",
+      "upstream": "src/cad2ascope/app_static/fonts/lexend-latin-400-normal.woff2",
+      "sha256": "0601e0a909219a542cdd581e3f8f1ff8fb208978cbc9bca1c90df02fd8062bb1"
+    },
+    {
+      "file": "src/look/fonts/lexend-latin-600-normal.woff2",
+      "upstream": "src/cad2ascope/app_static/fonts/lexend-latin-600-normal.woff2",
+      "sha256": "c3c291158a48c5172383ec8febb21ca64075b7c9d8413553683b254a247efdda"
+    },
+    {
+      "file": "src/look/fonts/prompt-latin-500-normal.woff2",
+      "upstream": "src/cad2ascope/app_static/fonts/prompt-latin-500-normal.woff2",
+      "sha256": "b09858415497a3cada37fee53381c45f476d80f0db035155614991ba55384368"
+    },
+    {
+      "file": "src/look/fonts/prompt-latin-600-normal.woff2",
+      "upstream": "src/cad2ascope/app_static/fonts/prompt-latin-600-normal.woff2",
+      "sha256": "8808aa334090ad37a8a0f8660a014b74cdcc31d1e9afd5d817a49328f32c9b59"
+    },
+    {
+      "file": "public/licenses/OFL-Lexend.txt",
+      "upstream": "src/cad2ascope/app_static/fonts/OFL-Lexend.txt",
+      "sha256": "cdfed8f91b0660b004befb744757918b7c7d40dc2201b6c6d0a86b2fab9408f8"
+    },
+    {
+      "file": "public/licenses/OFL-Prompt.txt",
+      "upstream": "src/cad2ascope/app_static/fonts/OFL-Prompt.txt",
+      "sha256": "d338ae85340b0629296ee6a20a4c873afaafaa7be4fd9a01ce1248231b0daef2"
+    },
+    {
+      "file": "public/licenses/cad2ascope-BSD-3-Clause.txt",
+      "upstream": "LICENSE",
+      "sha256": "490b51523fa658503823aa0e440f09050a89471f03fbc6aea3bb50d89a198a00"
+    }
+  ]
+}
