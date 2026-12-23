@@ -288,7 +288,9 @@ test('lighting: fill light and key light reach the setup file and come back (ADR
   await page.getByTestId('key-height').fill('60');
   await expect(lighting).toContainText('Fill light −0.75 stops');
   await expect(lighting).toContainText('Key direction 90° (from the right)');
-  await expect.poll(() => samples(page), { timeout: 60_000 }).toBeGreaterThan(0);
+  // The first sample waits for one long shader compile, which freezes the page: about 30 s in software
+  // WebGL on an M5, and over 60 s on a slow CI runner when the edits above land before it starts.
+  await expect.poll(() => samples(page), { timeout: 180_000 }).toBeGreaterThan(0);
 
   const setup = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save setup' }).click();
