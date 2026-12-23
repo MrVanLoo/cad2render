@@ -10,6 +10,7 @@ import { decodePng, type DecodedPng } from '../src/png/png-decode';
 import { readTextChunks } from '../src/png/png-text';
 import { alphaCounts } from '../src/render/transparent';
 import { bigModel, dofModel, smokeModel, woodModel, yUpExportModel } from './make-glb';
+import { openTab } from './ui';
 
 const assets = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets-cache', 'booth');
 const haveHdri = existsSync(join(assets, 'hdri_studio_soft.hdr'));
@@ -67,6 +68,7 @@ test('environments decode from the embedded Ultra HDR maps', async ({ page }) =>
   test.skip(!haveHdri, 'no HDRIs fetched: the build uses the neutral environment');
   const w = await open(page);
   await expect(page.getByTestId('env-encoding')).toHaveAttribute('data-encoding', process.env.BOOTH_HDRI_FORMAT === 'hdr' ? 'hdr' : 'ultrahdr');
+  await openTab(page, 'Scene');
   await page.getByTestId('environment').selectOption('workshop');
   await expect(page.getByTestId('env-encoding')).toHaveAttribute('data-encoding', /ultrahdr|hdr/);
   expect(w.pageErrors).toEqual([]);
@@ -79,6 +81,7 @@ test('transparent background: alpha 0 around the model, 255 on it, the ground sh
   test.setTimeout(240_000 + want * 8_000);
   const w = await open(page);
   await load(page, await woodModel(), 'wood.glb', 7);
+  await openTab(page, 'Scene');
   await page.getByTestId('background').selectOption('transparent');
   await expect(page.getByTestId('transparent-note')).toContainText('keeps only its shadow');
   await expect(page.getByTestId('shadow-catcher')).toBeChecked();
@@ -108,6 +111,7 @@ test('transparent background without the ground: the model floats, no shadow', a
   test.setTimeout(240_000);
   const w = await open(page);
   await load(page, await woodModel(), 'wood.glb', 7);
+  await openTab(page, 'Scene');
   await page.getByTestId('background').selectOption('transparent');
   await page.getByTestId('shadow-catcher').uncheck();
   await expect(page.getByTestId('transparent-note')).toContainText('no shadow');
@@ -128,6 +132,7 @@ test('picking the output size after loading gives the same picture as picking it
   test.setTimeout(240_000);
   const square = async (when: 'before' | 'after'): Promise<DecodedPng> => {
     const w = await open(page);
+    await openTab(page, 'Render');
     if (when === 'before') await page.getByLabel(/^Output/).selectOption('square');
     await load(page, await smokeModel(), 'smoke.glb', 4);
     if (when === 'after') {
@@ -151,6 +156,7 @@ test('the ground shadow and the sweep shadow catcher are separate settings in th
   test.skip(!!process.env.CI, 'needs a GPU for a responsive page; run locally with pnpm -C booth test:e2e');
   const w = await open(page);
   await load(page, await woodModel(), 'wood.glb', 7);
+  await openTab(page, 'Scene');
   await page.getByTestId('environment').selectOption('workshop'); // no backdrop: the catcher is a checkbox
   const box = page.getByTestId('shadow-catcher');
   await expect(box).toBeChecked(); // workshop's preset catcher
@@ -183,6 +189,7 @@ test('up axis: turning the model re-frames it, and the setup file and a reload k
   await expect(upAxis).toHaveValue('auto');
   await expect(stats).toHaveAttribute('data-size', '200,110,120');
 
+  await openTab(page, 'Render');
   await upAxis.selectOption('+Y');
   await expect(stats).toHaveAttribute('data-size', '200,120,110');
   await expect(page.getByRole('status').first()).toContainText('Turned the model: Y up');
@@ -237,6 +244,7 @@ test('up axis: auto stands a Y-up export up and says how to undo it (ADR 0008)',
   await expect(stats).toHaveAttribute('data-size', '100,100,130');
   await expect(page.getByRole('status').first()).toContainText('Auto stood the model Y up');
   // Z up undoes it: the box lies on its back.
+  await openTab(page, 'Render');
   await page.getByLabel(/^Up axis/).selectOption('+Z');
   await expect(stats).toHaveAttribute('data-size', '100,130,100');
   expect(w.pageErrors).toEqual([]);
@@ -276,11 +284,13 @@ test('lighting: fill light and key light reach the setup file and come back (ADR
   await load(page, await smokeModel(), 'smoke.glb', 4);
   const lighting = page.getByTestId('lighting');
   // Studio, white (like Onshape), the default: the white background, key light on from the right.
+  await openTab(page, 'Scene');
   await expect(page.getByTestId('background')).toHaveValue('white');
   await expect(page.getByTestId('white-note')).toBeVisible();
   await expect(page.getByTestId('key-light')).toBeChecked();
   await expect(lighting).toContainText('Key direction 75° (from the right)');
 
+  await openTab(page, 'Lighting');
   // Range inputs: fill() sets the value and fires input.
   await page.getByTestId('env-light').fill('-0.75');
   await page.getByTestId('key-strength').fill('5');
@@ -307,7 +317,8 @@ test('lighting: fill light and key light reach the setup file and come back (ADR
   await expect(page.getByTestId('key-strength')).toHaveValue('5');
   await expect(page.getByTestId('env-light')).toHaveValue('-0.75');
 
-  // The Render panel says how the setup file reaches the render queue.
+  // The Render tab says how the setup file reaches the render queue.
+  await openTab(page, 'Render');
   const handoff = page.getByTestId('handoff');
   await handoff.locator('summary').click();
   await expect(handoff).toContainText('smoke.renderbooth.json');
@@ -322,6 +333,7 @@ test('depth of field: click focuses on the model, settings reach the PNG and the
   test.skip(!!process.env.CI, 'needs a GPU for a responsive page; run locally with pnpm -C booth test:e2e');
   const w = await open(page);
   await load(page, await dofModel(), 'dof.glb', 5);
+  await openTab(page, 'Camera');
   await page.getByTestId('dof').check();
   await page.getByTestId('fstop').selectOption('1.4');
   await expect(page.getByTestId('focus-note')).toContainText('(model center)');

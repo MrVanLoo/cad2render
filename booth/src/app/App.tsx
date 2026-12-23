@@ -18,6 +18,7 @@ import { defaultCamera, defaultEnvironment, defaultSceneState, parse, reapplyRep
 import { AUTO_Y_UP_NOTE, UP_AXES, UP_AXIS_LABELS, isUpAxis, type UpAxis } from '../glb/up-axis';
 import { PartList } from './PartList';
 import { provenance, stampPng } from './provenance';
+import { TabList, TabPanel, type TabName } from './Tabs';
 import { savedTheme, saveTheme, type Theme } from './theme';
 
 const BOOTH_VERSION = __BOOTH_VERSION__;
@@ -112,6 +113,8 @@ export function App(): JSX.Element {
   const [dragging, setDragging] = useState(false);
   const [webglError, setWebglError] = useState<string | null>(null);
   const orbiting = useRef(false);
+  // Parts first: picking materials is the booth's main job.
+  const [tab, setTab] = useState<TabName>('Parts');
   const [theme, setTheme] = useState<Theme>(() => savedTheme(() => localStorage));
   const [preparing, setPreparing] = useState(false);
   // BVH build progress (0..1) during a WebGPU worker build, else null.
@@ -486,25 +489,27 @@ export function App(): JSX.Element {
 
       <main>
         {/* Live regions stay in the DOM so screen readers hear what is added to them. */}
-        <div role="alert">
-          {webglError && <p class="error">{webglError}</p>}
-          {error && <p class="error" data-testid="error">{error}</p>}
+        <div class="messages">
+          <div role="alert">
+            {webglError && <p class="error">{webglError}</p>}
+            {error && <p class="error" data-testid="error">{error}</p>}
+          </div>
+          <div role="status">
+            {loading && <p class="note">Loading…</p>}
+            {preparing && (
+              <p class="note" data-testid="preparing">
+                Preparing model…{buildProgress !== null && buildProgress < 1 ? ` ${Math.round(buildProgress * 100)}%` : ''}
+              </p>
+            )}
+            {notes.map((n) => (
+              <p class="note" key={n}>
+                {n}
+              </p>
+            ))}
+          </div>
         </div>
-        <div role="status">
-          {loading && <p class="note">Loading…</p>}
-          {preparing && (
-            <p class="note" data-testid="preparing">
-              Preparing model…{buildProgress !== null && buildProgress < 1 ? ` ${Math.round(buildProgress * 100)}%` : ''}
-            </p>
-          )}
-          {notes.map((n) => (
-            <p class="note" key={n}>
-              {n}
-            </p>
-          ))}
-        </div>
-        <div class="workspace">
-          <section class="viewport" aria-label="Preview">
+        <section class="viewport" aria-label="Preview">
+          <div class="picture">
             {/* Before the canvas so it comes first in the Tab order; it is drawn on top. */}
             {!model && (
               <div class="drop-hint">
@@ -531,6 +536,39 @@ export function App(): JSX.Element {
                 setCamera({ ...camera, margin: Math.max(-0.5, Math.min(3, camera.margin + e.deltaY * 0.001)) });
               }}
             />
+            {/* Over the picture, so a missed click never moves it. */}
+            <div role="status" class="focus-miss">
+              {focusNote && <p class="note small">{focusNote}</p>}
+            </div>
+          </div>
+          <div class="controls">
+            <div class="buttons" role="group" aria-label="Quality">
+              {QUALITIES.map((x) => (
+                <button key={x.id} type="button" aria-pressed={x.id === out.quality} onClick={() => setOut({ ...out, quality: x.id })}>
+                  {x.label} {x.samples}
+                  {estimateFor(x.samples) !== null && (
+                    <span class="estimate" data-testid={`estimate-${x.id}`}>
+                      {' '}
+                      · {formatEstimate(estimateFor(x.samples))}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+            <div class="buttons">
+              {rendering ? (
+                <button type="button" onClick={stopRender}>
+                  Stop
+                </button>
+              ) : (
+                <button type="button" class="primary" onClick={startRender} disabled={!model || status?.failed}>
+                  Render
+                </button>
+              )}
+              <button type="button" onClick={savePng} disabled={!model || !rendering || status?.failed}>
+                Save PNG
+              </button>
+            </div>
             <div class="progress" data-testid="progress">
               <progress max={1} value={barFraction} aria-label="Render progress" data-testid="render-progress" />
               <span data-testid="samples" data-samples={Math.floor(status?.samples ?? 0)} data-preview-rate={status?.previewRate?.toFixed(2)} data-first-sample-ms={status?.firstSampleMs?.toFixed(0)}>
@@ -546,16 +584,12 @@ export function App(): JSX.Element {
                 </span>
               )}
             </div>
-          </section>
+          </div>
+        </section>
 
-          <aside>
-            {model && (
-              // data-size: width, depth, height in mm (presets frame), for the e2e up-axis checks.
-              <p data-testid="model-stats" data-size={model.box.max.map((v, i) => Math.round((v - model.box.min[i]!) * 1000)).join(',')}>
-                {model.parts.length} parts · {model.triangles.toLocaleString()} triangles
-              </p>
-            )}
-
+        <aside aria-label="Settings and parts">
+          <TabList selected={tab} onSelect={setTab} />
+          <TabPanel name="Render" selected={tab}>
             <fieldset>
               <legend>Model</legend>
               <label>
@@ -580,7 +614,6 @@ export function App(): JSX.Element {
                 Model lying flat or on its side? Pick the axis that should point up. If you exported with “Export models oriented Y axis up” off, try Z up.
               </p>
             </fieldset>
-
             <fieldset>
               <legend>Render</legend>
               <label>
@@ -593,33 +626,6 @@ export function App(): JSX.Element {
                   ))}
                 </select>
               </label>
-              <div class="buttons" role="group" aria-label="Quality">
-                {QUALITIES.map((x) => (
-                  <button key={x.id} type="button" aria-pressed={x.id === out.quality} onClick={() => setOut({ ...out, quality: x.id })}>
-                    {x.label} {x.samples}
-                    {estimateFor(x.samples) !== null && (
-                      <span class="estimate" data-testid={`estimate-${x.id}`}>
-                        {' '}
-                        · {formatEstimate(estimateFor(x.samples))}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-              <div class="buttons">
-                {rendering ? (
-                  <button type="button" onClick={stopRender}>
-                    Stop
-                  </button>
-                ) : (
-                  <button type="button" class="primary" onClick={startRender} disabled={!model || status?.failed}>
-                    Render
-                  </button>
-                )}
-                <button type="button" onClick={savePng} disabled={!model || !rendering || status?.failed}>
-                  Save PNG
-                </button>
-              </div>
               <details class="handoff" data-testid="handoff">
                 <summary>Turning it in: how your final render is made</summary>
                 <ol class="small">
@@ -635,7 +641,8 @@ export function App(): JSX.Element {
                 </ol>
               </details>
             </fieldset>
-
+          </TabPanel>
+          <TabPanel name="Camera" selected={tab}>
             <fieldset>
               <legend>Camera</legend>
               <div class="buttons" role="group" aria-label="View">
@@ -688,7 +695,6 @@ export function App(): JSX.Element {
                       </>
                     )}
                   </p>
-                  <div role="status">{focusNote && <p class="note small">{focusNote}</p>}</div>
                   {camera.dof.focusPoint && (
                     <button type="button" onClick={() => setCamera({ ...camera, dof: { ...camera.dof, focusPoint: null, focusDistanceM: null } })}>
                       Focus on the model center
@@ -698,7 +704,8 @@ export function App(): JSX.Element {
               )}
               <p class="muted">Drag the image to orbit, or select it and use the arrow keys.</p>
             </fieldset>
-
+          </TabPanel>
+          <TabPanel name="Scene" selected={tab}>
             <fieldset>
               <legend>Scene</legend>
               <label>
@@ -782,7 +789,8 @@ export function App(): JSX.Element {
                 {transparent ? 'Keep the ground shadow' : 'Shadow catcher'}
               </label>
             </fieldset>
-
+          </TabPanel>
+          <TabPanel name="Lighting" selected={tab}>
             <fieldset data-testid="lighting">
               <legend>Lighting</legend>
               <label>
@@ -849,15 +857,22 @@ export function App(): JSX.Element {
               </label>
               <p class="muted small">Fill light is the soft light from all around. Looks washed out? Turn the fill light down and the key light up: the key light shades each side of the model differently.</p>
             </fieldset>
-          </aside>
-        </div>
-
-        {model && (
-          <section class="part-section" aria-labelledby="parts-heading">
+          </TabPanel>
+          <TabPanel name="Parts" selected={tab}>
             <h2 id="parts-heading">Parts and materials</h2>
-            <PartList parts={model.parts} overrides={overrides} onOverride={onOverride} onColorOverride={onColorOverride} />
-          </section>
-        )}
+            {model ? (
+              <>
+                {/* data-size: width, depth, height in mm (presets frame), for the e2e up-axis checks. */}
+                <p data-testid="model-stats" data-size={model.box.max.map((v, i) => Math.round((v - model.box.min[i]!) * 1000)).join(',')}>
+                  {model.parts.length} parts · {model.triangles.toLocaleString()} triangles
+                </p>
+                <PartList parts={model.parts} overrides={overrides} onOverride={onOverride} onColorOverride={onColorOverride} />
+              </>
+            ) : (
+              <p>Open a GLB to see its parts here, with the material the booth picked for each one.</p>
+            )}
+          </TabPanel>
+        </aside>
       </main>
 
       <footer>

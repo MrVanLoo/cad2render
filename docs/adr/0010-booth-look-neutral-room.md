@@ -30,7 +30,22 @@ a render changes how a student judges its materials, so the booth can't copy tha
    (`pnpm dev` also allows `'self'`, because Vite serves them as files there). A
    browser fetches a font file when text first uses it, which would break the no-network rule.
 
+7. **One screen.** The picture takes the space that is left. Under it, always in view: quality, Render,
+   Save PNG and progress. One column holds five tabs: Render, Camera, Scene, Lighting and Parts. Parts
+   opens first, because picking materials is the booth's main job. Only the open tab scrolls.
+8. **Small windows** (under 900 px wide or 560 px high, which includes 200% zoom on a MacBook Air) stack
+   the tabs under the picture, and the page scrolls.
+9. **Parts are blocks, still a table.** Part, Material, Why and Override don't fit side by side in 350 px.
+   Each row is drawn as a block, with table roles spelled out and the column headings kept for screen
+   readers.
+
+What this gives up: one group of settings at a time, so lighting and parts can't be seen together.
+
 ## Consequences
+
+- The picture is always drawn whole, at its own shape. In 0.2.0 the canvas could have
+  bars at its sides, and the click-to-focus math counted them as picture.
+- Browser tests open a tab before they use what is in it (`e2e/ui.ts`), and axe scans every tab.
 
 - `booth/src/look/cad2.css` and `booth/src/look/fonts/` are a temporary copy from cad2ascope. When
   cad2ascope 0.8.0 ships its colors-and-fonts file, a copy pinned to that tag replaces them, with a

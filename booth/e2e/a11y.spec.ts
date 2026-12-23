@@ -4,7 +4,9 @@
 // "Accessibility").
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { TABS } from '../src/app/Tabs';
 import { smokeModel } from './make-glb';
+import { openTab } from './ui';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
@@ -41,6 +43,8 @@ async function scan(page: Page, label: string): Promise<void> {
 // draws WebGL in software (SwiftShader), page loads take a minute or more, and with depth of field
 // and the transparent background on the preview keeps it too busy to answer axe in time, so that
 // third scan runs locally and in WebKit only. The DOM it checks is the same in both engines.
+// axe skips what is hidden, so each tab is opened for its scan. For the same reason as above, CI's
+// Chromium scans only Render on the empty page, and Parts with a model.
 test('axe: no serious or critical violations, light and dark', async ({ page, browserName }) => {
   test.setTimeout(420_000);
   const schemes = ['light', 'dark'] as const;
@@ -51,15 +55,23 @@ test('axe: no serious or critical violations, light and dark', async ({ page, br
     }
   };
   const errors = await open(page);
-  await scanBoth('empty');
+  const slow = !!process.env.CI && browserName === 'chromium';
+  for (const name of slow ? (['Render'] as const) : TABS) {
+    await openTab(page, name);
+    await scanBoth(`empty-${name}`);
+  }
 
   await loadModel(page);
+  await openTab(page, 'Parts');
   await scanBoth('model');
 
-  if (!(process.env.CI && browserName === 'chromium')) {
+  if (!slow) {
     // The controls that only show up with options on: aperture, focus note, transparent note.
+    await openTab(page, 'Camera');
     await page.getByTestId('dof').check();
     await expect(page.getByTestId('fstop')).toBeVisible();
+    await scanBoth('focus');
+    await openTab(page, 'Scene');
     await page.getByTestId('background').selectOption('transparent');
     await expect(page.getByTestId('transparent-note')).toBeVisible();
     await scanBoth('options');
@@ -111,6 +123,7 @@ test('keyboard: open, the drop-zone button and the canvas are reachable in order
   expect(await outline(page, 'label.button')).not.toBe('none');
 
   // Arrow keys orbit: the view becomes custom, so no view preset stays pressed.
+  await openTab(page, 'Camera');
   const view = page.getByRole('group', { name: 'View' });
   await expect(view.getByRole('button', { pressed: true })).toHaveCount(1);
   await page.getByTestId('canvas').focus();
@@ -119,6 +132,34 @@ test('keyboard: open, the drop-zone button and the canvas are reachable in order
   expect(errors).toEqual([]);
 });
 
+
+test('settings tabs: one Tab stop, arrow keys, Home and End, and the mouse', async ({ page }) => {
+  const errors = await open(page);
+  const tab = (name: string) => page.getByRole('tab', { name, exact: true });
+  const shown = page.getByRole('tabpanel');
+  await expect(tab('Parts')).toHaveAttribute('aria-selected', 'true');
+  await expect(shown).toHaveCount(1);
+  await expect(shown).toHaveAccessibleName('Parts');
+
+  await tab('Parts').focus();
+  await page.keyboard.press('ArrowRight'); // wraps
+  await expect(tab('Render')).toBeFocused();
+  await expect(shown).toHaveAccessibleName('Render');
+  await page.keyboard.press('End');
+  await expect(tab('Parts')).toBeFocused();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowRight');
+  await expect(tab('Camera')).toBeFocused();
+  await expect(shown).toHaveAccessibleName('Camera');
+  expect(await outline(page, '[role=tab]:focus')).not.toBe('none');
+  // Only the open tab takes a Tab stop, so its panel comes next.
+  expect(await page.getByRole('tab').evaluateAll((els) => els.filter((e) => (e as HTMLElement).tabIndex === 0).length)).toBe(1);
+
+  await tab('Lighting').click();
+  await expect(page.getByTestId('key-light')).toBeVisible();
+  await expect(shown).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
 
 // Labels, table headers, live regions and reduced motion share one page load (see above).
 test('names, table headers, live regions and reduced motion', async ({ page }) => {
@@ -131,6 +172,7 @@ test('names, table headers, live regions and reduced motion', async ({ page }) =
   await expect(page.getByRole('alert')).toContainText('Drop a .glb file');
 
   // Depth of field before the model: once a model is in, CI's Chromium answers clicks slowly.
+  await openTab(page, 'Camera');
   await page.getByTestId('dof').check();
   await loadModel(page);
 
@@ -139,6 +181,7 @@ test('names, table headers, live regions and reduced motion', async ({ page }) =
   await expect(page.getByLabel(/^Environment/)).toHaveAttribute('data-testid', 'environment');
   await expect(page.getByLabel(/^Background/)).toHaveAttribute('data-testid', 'background');
   // Up axis: a named select with its help text as the description, reachable from the keyboard.
+  await openTab(page, 'Render');
   const upAxis = page.getByLabel(/^Up axis/);
   await expect(upAxis).toHaveAttribute('data-testid', 'up-axis');
   await expect(upAxis).toHaveAccessibleDescription(/lying flat or on its side/);
@@ -149,7 +192,8 @@ test('names, table headers, live regions and reduced motion', async ({ page }) =
   await expect(page.getByLabel('Open GLB or setup…')).toHaveAttribute('data-testid', 'file-input');
   await expect(page.getByLabel('Render progress')).toBeVisible();
 
-  const table = page.getByTestId('part-list');
+  await openTab(page, 'Parts');
+  const table = page.getByRole('table'); // still a table to a screen reader, though its rows are blocks
   await expect(table.getByRole('columnheader')).toHaveText(['Part', 'Material', 'Why', 'Override']);
   await expect(table.getByRole('rowheader')).toHaveCount(4);
   await expect(page.getByLabel('Tint for Base plate')).toBeVisible();
