@@ -18,18 +18,20 @@ function partEffective(part: PartInfo, overrides: Overrides): { first: Effective
 }
 
 export function PartList({ parts, overrides, onOverride, onColorOverride }: Props): JSX.Element {
+  // Each row is drawn as a block (styles.css), so the roles are spelled out: a browser may stop
+  // calling it a table once its display changes.
   return (
-    <table class="parts" data-testid="part-list">
+    <table class="parts" role="table" data-testid="part-list">
       <caption class="visually-hidden">Each part, the material the booth chose, why, and controls to override it</caption>
-      <thead>
-        <tr>
-          <th scope="col">Part</th>
-          <th scope="col">Material</th>
-          <th scope="col">Why</th>
-          <th scope="col">Override</th>
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">Part</th>
+          <th scope="col" role="columnheader">Material</th>
+          <th scope="col" role="columnheader">Why</th>
+          <th scope="col" role="columnheader">Override</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         {parts.map((part, i) => (
           <PartRow key={part.key} rowId={`part-name-${i}`} part={part} overrides={overrides} onOverride={onOverride} onColorOverride={onColorOverride} />
         ))}
@@ -53,8 +55,8 @@ function PartRow({ rowId, part, overrides, onOverride, onColorOverride }: { rowI
   };
 
   return (
-    <tr data-testid="part-row" data-part-key={part.key}>
-      <th scope="row" class="part-cell">
+    <tr role="row" data-testid="part-row" data-part-key={part.key}>
+      <th scope="row" role="rowheader" class="part-cell">
         <span class="swatches">
           {colors.map((c) => (
             <span key={c} class="swatch" role="img" aria-label={`Color ${c}`} title={c} ref={(el) => el?.style.setProperty('background', c)} />
@@ -65,13 +67,13 @@ function PartRow({ rowId, part, overrides, onOverride, onColorOverride }: { rowI
         </span>
         <span class="muted"> · {part.triangles.toLocaleString()} tris</span>
       </th>
-      <td data-testid="part-material">{mixed ? `${choiceLabel(choice)} (mixed faces)` : choiceLabel(choice)}</td>
-      <td>
+      <td role="cell" data-testid="part-material">{mixed ? `${choiceLabel(choice)} (mixed faces)` : choiceLabel(choice)}</td>
+      <td role="cell">
         <span class={`step step-${first.source}`} data-testid="part-step">
           {SOURCE_LABELS[first.source]}
         </span>
       </td>
-      <td class="override">
+      <td role="cell" class="override">
         <select
           aria-label={`Material family for ${label}`}
           value={choice.family}

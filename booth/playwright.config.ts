@@ -21,7 +21,7 @@ const chromeWebGPU = { ...devices['Desktop Chrome'], channel: 'chrome' };
 const webkit = { ...devices['Desktop Safari'] };
 // The smoke, feature, acceptance and accessibility tests run on both engines. env-compare is a
 // Chromium-only measurement.
-const bothEngines = /(smoke|features|acceptance|a11y|theme)\.spec\.ts$/;
+const bothEngines = /(smoke|features|acceptance|a11y|theme|layout)\.spec\.ts$/;
 
 // Every test runs against both production builds: dist/ through `vite preview`, and the
 // single-file dist-single/booth.html opened from disk. Smoke and feature tests also run in

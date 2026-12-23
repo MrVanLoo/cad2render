@@ -77,10 +77,11 @@ header nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 header nav [aria-current] { font-weight: 600; }
 footer { padding: 7px 20px; border-top: 2px solid var(--ink); font-size: 13px; }
 
-/* The workspace */
-main { padding: 8px 20px 20px; }
-.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 24px; align-items: start; }
-.viewport { position: relative; padding: 12px; background: var(--mat); }
+/* The workspace. Small windows and zoomed-in pages stack the tabs under the picture and scroll;
+   the one-screen layout is at the end. */
+.messages { display: flow-root; padding: 2px 20px 0; background: var(--mat); }
+.viewport { padding: 8px 20px; background: var(--mat); }
+.picture { position: relative; }
 canvas { display: block; max-width: 100%; max-height: 72vh; margin: auto; background: #000; touch-action: none; cursor: grab; }
 /* Transparent background: a checkerboard shows through where the PNG will be see-through. */
 canvas.checker {
@@ -95,42 +96,73 @@ canvas.white-bg { background: #fff; }
 canvas.focus-pick { cursor: crosshair; }
 /* On the picture, not the page, so these stay the same in both themes. */
 .drop-hint {
-  position: absolute; inset: 0 0 36px; display: flex; flex-direction: column; gap: 12px;
+  position: absolute; z-index: 1; inset: 0; display: flex; flex-direction: column; gap: 12px;
   align-items: center; justify-content: center; color: #26222e; font-size: 18px; font-weight: 400; pointer-events: none;
 }
 .drop-hint p, .drop-hint button { background: #fff; }
 .drop-hint p { padding: 6px 14px; }
 .drop-hint button { pointer-events: auto; }
 .drop-hint button:focus-visible { outline-color: #26222e; }
-.progress { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-weight: 400; }
+.focus-miss { position: absolute; z-index: 1; inset: auto 0 8px; display: flex; justify-content: center; pointer-events: none; }
+.focus-miss .note { margin: 0; background: var(--page); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; }
+.controls .buttons { margin: 0; }
+/* On its own line always, so the picture doesn't shrink when the time estimates arrive. */
+.progress { flex: 1 0 100%; display: flex; align-items: center; gap: 12px; font-weight: 400; }
 .progress progress { flex: 1; min-width: 60px; }
 
 /* Settings */
-aside > p { margin-bottom: 10px; font-weight: 400; }
+.tabs { display: grid; grid-template-columns: repeat(5, auto); border-block: 2px solid var(--ink); }
+.tabs button { padding: 9px 4px; border: 0; }
+.tabs button:focus-visible { outline-offset: -5px; }
+.tabs button[aria-selected='true'] { background: var(--spot); color: var(--on-spot); font-weight: 600; }
+.tabs button[aria-selected='true']:focus-visible { outline-color: var(--on-spot); }
+.panel { padding: 12px 20px; }
 /* A fieldset is as wide as its longest menu choice unless told otherwise, which pushed the page sideways. */
-fieldset { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; border-top: 2px solid var(--ink); }
-/* Floated, so it sits under the rule and not in it. */
-legend { float: left; width: 100%; margin: 8px 0 4px; padding: 0; }
-legend + * { clear: both; }
+fieldset { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
+legend { padding: 0; }
 aside label { display: grid; gap: 2px; margin: 8px 0; }
 aside label.check { display: flex; align-items: center; gap: 8px; }
 .handoff ol { margin: 4px 0 0; padding-left: 18px; }
 .handoff li { margin-bottom: 4px; }
 .handoff code { font: inherit; font-weight: 600; overflow-wrap: anywhere; }
 
-/* Parts */
-.part-section h2 { margin: 16px 0 8px; }
-table.parts { width: 100%; border-collapse: collapse; }
-table.parts th, table.parts td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--ink); font-weight: 300; text-align: left; vertical-align: middle; }
-table.parts thead th { font-size: 13px; font-weight: 400; }
+/* Parts. Each row of the table is a block, to fit the column: name, then material and why, then
+   the override. The column headings are there for screen readers (roles in PartList.tsx). */
+.panel h2 { margin: 0 0 4px; }
+table.parts, table.parts tbody { display: block; }
+table.parts thead {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+table.parts tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 10px 0; border-top: 1px solid var(--ink); }
+table.parts tbody tr:first-child { margin-top: 8px; }
+table.parts tbody th, table.parts tbody td { padding: 0; font-weight: 300; text-align: left; }
+table.parts tbody th { grid-column: 1 / -1; }
+table.parts td.override { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+/* "All this color" sits beside the material; a tint or brightness, and Reset, go under it. */
+td.override select:first-child { grid-area: 1 / 1; }
+td.override select:nth-child(2) { grid-area: 2 / 1; }
+td.override button { grid-column: 2; padding-inline: 8px; }
+td.override select + button { grid-row: 1; }
 .part-name { font-weight: 600; overflow-wrap: anywhere; }
-td.override { display: flex; flex-wrap: wrap; gap: 6px; }
 .swatches { display: inline-flex; gap: 2px; margin-right: 8px; vertical-align: middle; }
 .swatch { display: inline-block; width: 18px; height: 18px; border: 2px solid var(--ink); }
 .step { display: inline-block; padding: 1px 8px; border: 1px solid var(--ink); font-size: 13px; font-weight: 400; white-space: nowrap; }
 .step-fallback { border: 2px dashed var(--ink); font-weight: 600; }
 
-@media (max-width: 800px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
+/* One screen: the picture takes what is left, and only the open tab scrolls. */
+@media (min-width: 900px) and (min-height: 560px) {
+  .app { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 350px; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+  .messages { grid-area: 1 / 1; max-height: 34vh; overflow: auto; }
+  .viewport { grid-area: 2 / 1; display: flex; flex-direction: column; min-height: 0; }
+  .picture { flex: 1; min-height: 0; }
+  /* Fitted both ways, so 4:5 and square pictures show whole. */
+  canvas { position: absolute; inset: 0; max-height: 100%; }
+  aside { grid-area: 1 / 2 / 3 / 3; display: flex; flex-direction: column; min-height: 0; border-left: 2px solid var(--ink); }
+  .tabs { border-top: 0; }
+  .panel { min-height: 0; overflow: auto; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

@@ -57,13 +57,17 @@ If the booth says your model has more than 2 million triangles, export again at 
 Open the booth at **https://billvanloo.com/util/renderkit/booth/**. (GitHub Pages is blocked at school, so
 use this link, not a github.io one.) The booth runs on your laptop. Your files never leave it.
 
+The picture is on the left, with **Render** under it. Everything else is in the tabs on the right:
+**Render**, **Camera**, **Scene**, **Lighting** and **Parts**. The booth opens in dark. To change that,
+pick **Light** next to **Theme** at the top; it doesn't change your picture.
+
 ### Load your model
 
 Drag your `.glb` into the window, or click **Open GLB or setup…**.
 
 ### Model lying flat or on its side?
 
-Under **Model**, change **Up axis** until your model stands the right way up. **Auto** is right
+In the **Render** tab, change **Up axis** until your model stands the right way up. **Auto** is right
 for an export with "Export models oriented Y axis up" unchecked, and usually for one with it
 checked too. If Auto still gets it wrong, try **Z up** or **Y up**.
 The camera,
@@ -71,10 +75,10 @@ floor and shadow follow the model. Your setup file remembers the choice.
 
 ### Check the parts list
 
-**Parts and materials** lists every part. The **Why** column says how the booth chose its
-material:
+The **Parts** tab lists every part. The label in the box, such as *palette match*, says why the booth
+chose that material:
 
-| Why says | Means |
+| Label | Means |
 | --- | --- |
 | render tag / palette match | Your Render Material worked |
 | fallback | Untagged: plain plastic in the part's color |
@@ -82,7 +86,7 @@ material:
 
 ### Change a material (override)
 
-In a part's **Override** column, pick a material, then a color or brightness. **All this color**
+Under a part's name in the **Parts** tab, pick a material, then a color or brightness. **All this color**
 applies it to every part with the same color. **Reset** undoes it.
 
 ### Scene
@@ -122,8 +126,8 @@ model doesn't float. The checkerboard shows where the PNG will be see-through.
 
 ### Render and save the picture
 
-1. Pick an **Output** size (Slide 16:9 is a good start).
-2. Pick a quality: **Draft** to test, **Good** for most work, **Final** for your best shot. Each
+1. In the **Render** tab, pick an **Output** size (Slide 16:9 is a good start).
+2. Under the picture, pick a quality: **Draft** to test, **Good** for most work, **Final** for your best shot. Each
    button shows about how long it will take on your computer.
 3. Click **Render** and wait for the bar to fill. The time left is shown next to it.
 4. Click **Save PNG**.
@@ -133,7 +137,7 @@ model doesn't float. The checkerboard shows where the PNG will be see-through.
 Click **Save setup**. The file is named after your GLB: `Rivera-Gearbox.glb` gives you
 `Rivera-Gearbox.renderbooth.json`. It remembers your materials, camera, lighting, and scene.
 Mr. Van Loo's render queue uses it to make your final render in Blender, with the same settings.
-The booth explains this too, under **Render**: *Turning it in*. Don't rename
+The booth explains this too, in the **Render** tab: *Turning it in*. Don't rename
 either file. Matching names are how Mr. Van Loo's renderer finds your settings.
 
 ### Changed your design? Reapply your setup

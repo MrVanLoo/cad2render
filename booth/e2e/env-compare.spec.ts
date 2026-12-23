@@ -13,6 +13,7 @@ import { inflateSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 import { decodePng, type DecodedPng } from '../src/png/png-decode';
 import { woodModel } from './make-glb';
+import { openTab } from './ui';
 
 const hdrBuild = process.env.BOOTH_E2E_COMPARE_HDR;
 // Draft's 64: the tracer stops there, so both builds save exactly the same sample count. A
@@ -27,6 +28,7 @@ async function render(page: Page, url: string, env: string, glb: Uint8Array): Pr
   await page.waitForLoadState('load');
   await page.getByTestId('file-input').setInputFiles({ name: 'wood.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from(glb) });
   await expect(page.getByTestId('part-row')).toHaveCount(7);
+  await openTab(page, 'Scene');
   await page.getByTestId('environment').selectOption(env);
   await expect(page.getByTestId('env-encoding')).not.toHaveAttribute('data-encoding', 'fallback');
   await page.getByRole('button', { name: /^Draft/ }).click();

@@ -8,6 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { LIBRARY } from '../src/generated/materials';
 import { choiceLabel, family } from '../src/materials/library';
 import { readStandins, STANDINS_DIR, type StandinFile } from './global-setup';
+import { openTab } from './ui';
 
 interface Watch {
   /** Requests the browser reported after the load event (Playwright's request events). */
@@ -211,6 +212,7 @@ test('zero network requests after load while loading, overriding and saving ever
   test.setTimeout(600_000);
   const interactive = !softwareChromiumOnCi(); // see INTERACTIVE_SKIP
   const w = await open(page);
+  // The Parts tab is open to start with.
   for (const name of ['RK-02-standin', 'RK-04-standin', 'RK-04-standin-resized', 'RK-06-standin', 'RK-05-lite-standin']) {
     const f = await loadStandin(page, name);
     const stats = (await page.getByTestId('model-stats').textContent()) ?? '';
@@ -225,6 +227,7 @@ test('zero network requests after load while loading, overriding and saving ever
     await expect(row(page, first.name).getByTestId('part-step')).toHaveText('your override');
   }
   if (interactive) {
+    await openTab(page, 'Scene');
     await page.getByTestId('environment').selectOption('workshop');
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Save setup' }).click();

@@ -24,7 +24,7 @@ export const UP_AXIS_LABELS: Readonly<Record<UpAxis, string>> = {
 
 /** The note shown when auto turned a model Y up, so a wrong guess is easy to undo. */
 export const AUTO_Y_UP_NOTE =
-  'Auto stood the model Y up: it looks exported with “Y axis up” on. If it’s on its side, pick Up axis → Z up.';
+  'Auto stood the model Y up: it looks exported with “Y axis up” on. If it’s on its side, open the Render tab and pick Up axis → Z up.';
 
 export function isUpAxis(v: unknown): v is UpAxis {
   return typeof v === 'string' && (UP_AXES as readonly string[]).includes(v);

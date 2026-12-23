@@ -205,7 +205,7 @@ the rules. Until then:
   ADR 0004), or as Y up when the model's box shows that option was on (ADR 0008, `autoUpAxis`), then puts the model on the floor and centers it. A saved PNG's provenance says the rules are provisional. It passes `shared/glb/vectors/`, as the
   queue's `render_job.py` does.
 - Because the up axis depends on Onshape's "Export models oriented Y axis up" option (S1's Skadis
-  board loaded lying flat), **Model → Up axis** lets the student say which GLB axis points up:
+  board loaded lying flat), **Render tab → Up axis** lets the student say which GLB axis points up:
   Auto (the rule above: Z up, or Y up with a note saying how to undo it), Z up, Y up, X up, or one of the three upside-down choices. The turn is
   applied in the normalizer, before the box is measured, so framing, the floor, the sweep and the
   ground shadow all follow it. Changing it loads the kept GLB bytes again (`loadGlb(bytes, up)`),
@@ -503,6 +503,11 @@ light, and `localStorage` (`render-booth-theme`) remembers it in that browser. T
 the render, the PNG or the setup file. Fonts are built into the stylesheet as `data:` URLs, and their
 licenses ship in `licenses/`.
 
+The page is one screen: the picture, with quality, Render, Save PNG and progress under it, and one
+column of tabs (Render, Camera, Scene, Lighting, Parts). `src/app/Tabs.tsx` has the tabs. Under 900 px
+wide or 560 px high the tabs go under the picture and the page scrolls. A closed tab's controls stay
+in the page but can't be clicked, so an e2e test calls `openTab()` first.
+
 ## Accessibility
 
 Target: WCAG 2.1 AA. `e2e/a11y.spec.ts` runs in all four projects (both builds, Chromium and
@@ -521,13 +526,14 @@ What is covered and checked automatically:
   "50 mm"), the aperture (f-stop) select, the color input, the progress bar, the file input
   ("Open GLB or setup…"), and the part list's family, tint and brightness selects, which name
   their part ("Tint for Base plate"). "All this color" and "Reset" are described by their part's
-  name. The quality and view buttons are labeled groups with `aria-pressed`.
+  name. The quality, view and theme buttons are labeled groups with `aria-pressed`.
 - **Keyboard.** The file input is visually hidden but focusable inside its "Open GLB or setup…"
   label, which shows the focus ring. Before a model is loaded, the drop zone has a "Choose a
   file…" button. The canvas is focusable: arrow keys orbit 15° per press, + and − change the
   margin. Depth of field focuses on the model center by default, so clicking the canvas to focus
   elsewhere is optional; "Focus on the model center" undoes it. Every focusable element gets a
   3 px `:focus-visible` ring.
+- **Tabs.** The settings follow the ARIA tabs pattern: one Tab stop, then arrow keys, Home and End.
 - **Live regions.** Errors sit in a `role="alert"` region; "Loading…", "Preparing model…", the
   load notes and the focus-miss note sit in `role="status"` regions. Render progress is announced
   only when a render starts and when it finishes ("Render done at 64 samples. Save PNG is
@@ -535,7 +541,8 @@ What is covered and checked automatically:
 - **Contrast.** Text is at least 4.5:1 and control outlines at least 3:1 against the panel and
   page in both themes. Marigold is only ever a fill under dark text.
 - **Structure.** `lang="en"`, one `h1`, landmarks (header, main with the preview, settings and
-  parts), and the parts table has a caption, column headers and a row header per part.
+  parts, footer), and the parts table has a caption, column headers and a row header per part. Its rows
+  are drawn as blocks, so `PartList.tsx` spells out the table roles.
 - **Reduced motion.** The booth has no CSS animation; `prefers-reduced-motion: reduce` turns off
   any animation or transition as a guard, and the test checks nothing animates.
 
