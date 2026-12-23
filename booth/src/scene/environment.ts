@@ -130,10 +130,11 @@ export function loadEnvironment(assetId: string): Promise<LoadedEnvironment> {
       return env;
     } catch (e) {
       return neutral(`HDRI "${assetId}" could not be decoded (${String(e)}). Using a neutral environment.`);
-    } finally {
-      pending.delete(assetId);
     }
   })();
   pending.set(assetId, p);
+  // After the set: a decode that throws at once has already finished here, and a failure that
+  // stayed in the map would never be tried again.
+  void p.then(() => pending.delete(assetId));
   return p;
 }

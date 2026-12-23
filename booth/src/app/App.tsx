@@ -16,6 +16,7 @@ import { keyLightSide } from '../scene/lighting';
 import { isClearBackground } from '../render/transparent';
 import { defaultCamera, defaultEnvironment, defaultSceneState, parse, reapplyReport, serialize, setupFileName, type CameraState, type EnvironmentState, type OutputState } from '../setup/renderbooth';
 import { AUTO_Y_UP_NOTE, UP_AXES, UP_AXIS_LABELS, isUpAxis, type UpAxis } from '../glb/up-axis';
+import { Notes, check, info, type Note } from './Notes';
 import { PartList } from './PartList';
 import { provenance, stampPng } from './provenance';
 import { TabList, TabPanel, type TabName } from './Tabs';
@@ -98,7 +99,13 @@ export function App(): JSX.Element {
   const [glbName, setGlbName] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notes, setNotes] = useState<string[]>([]);
+  const [notes, setNotes] = useState<{ id: number; items: Note[] }>({ id: 0, items: [] });
+  // Hidden notes come back with the next load, or when the lighting fails.
+  const [notesOpen, setNotesOpen] = useState(true);
+  const showNotes = useCallback((items: Note[]) => {
+    setNotes((n) => ({ id: n.id + 1, items }));
+    setNotesOpen(true);
+  }, []);
   const [overrides, setOverrides] = useState<Overrides>({ parts: {}, colors: {} });
   const [camera, setCamera] = useState<CameraState>(defaultCamera());
   const [env, setEnv] = useState<EnvironmentState>(defaultEnvironment());
@@ -139,9 +146,10 @@ export function App(): JSX.Element {
         },
         onBuildProgress: setBuildProgress,
         onFailure: setError,
-        onEnvironment: (info) => {
-          setEnvNote(info.note);
-          setEnvEncoding(info.encoding);
+        onEnvironment: (env) => {
+          setEnvNote(env.note);
+          if (env.note) setNotesOpen(true);
+          setEnvEncoding(env.encoding);
         },
       },
       { prefer: rendererPref },
@@ -216,7 +224,7 @@ export function App(): JSX.Element {
     const glb = list.find((f) => /\.(glb|gltf)$/i.test(f.name) || f.type === 'model/gltf-binary');
     const setup = list.find((f) => /\.renderbooth\.json$|\.json$/i.test(f.name));
     setError(null);
-    const msgs: string[] = [];
+    const msgs: Note[] = [];
     let nextOverrides = overrides;
     let nextUp = upAxis;
     if (setup) {
@@ -229,7 +237,7 @@ export function App(): JSX.Element {
         setEnv(r.state.environment);
         setOut(r.state.output);
         setUpAxis(nextUp);
-        msgs.push(`Loaded setup ${setup.name}.`, ...r.warnings);
+        msgs.push(info(`Loaded setup ${setup.name}.`), ...r.warnings.map((w) => check(`In the setup file, ${w}.`)));
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
         return;
@@ -248,24 +256,26 @@ export function App(): JSX.Element {
         if (glb) setGlbName(glb.name);
         if (m.triangles > TRIANGLE_WARNING) {
           msgs.push(
-            `This model has ${m.triangles.toLocaleString()} triangles, more than ${TRIANGLE_WARNING.toLocaleString()}. Rendering will be slow. Re-export the GLB from Onshape at Coarse or Medium resolution.`,
+            check(`This model has ${m.triangles.toLocaleString()} triangles, more than ${TRIANGLE_WARNING.toLocaleString()}. Rendering will be slow. Re-export the GLB from Onshape at Coarse or Medium resolution.`),
           );
         }
-        if (nextUp !== 'auto') msgs.push(`Up axis: ${UP_AXIS_LABELS[nextUp]}.`);
-        else if (m.normalize.upAxisUsed === '+Y') msgs.push(AUTO_Y_UP_NOTE);
+        if (nextUp !== 'auto') msgs.push(info(`Up axis: ${UP_AXIS_LABELS[nextUp]}.`));
+        else if (m.normalize.upAxisUsed === '+Y') msgs.push(info(AUTO_Y_UP_NOTE));
         const rep = reapplyReport(m.parts, nextOverrides);
-        if (rep.matched.length + rep.matchedColors.length > 0) msgs.push(`Reapplied ${rep.matched.length} part and ${rep.matchedColors.length} color overrides.`);
-        if (rep.unmatched.length > 0) msgs.push(`No part matches ${rep.unmatched.length} saved override(s): ${rep.unmatched.join(', ')}.`);
+        if (rep.matched.length + rep.matchedColors.length > 0) msgs.push(info(`Reapplied ${rep.matched.length} part and ${rep.matchedColors.length} color overrides.`));
+        if (rep.unmatched.length > 0) msgs.push(check(`No part matches ${rep.unmatched.length} saved override(s): ${rep.unmatched.join(', ')}.`));
       } catch (e) {
         setError(`Couldn't read ${glb?.name ?? glbName ?? 'the model'}: ${e instanceof Error ? e.message : String(e)}`);
+        if (!setup) return; // the last model is still open, and so are its notes
       } finally {
         if (seq === loadSeq.current) setLoading(false);
       }
     } else if (!setup) {
       setError('Drop a .glb file exported from Onshape, or a .renderbooth.json setup file.');
+      return;
     }
-    setNotes(msgs);
-  }, [overrides, upAxis, model, glbName]);
+    showNotes(msgs);
+  }, [overrides, upAxis, model, glbName, showNotes]);
 
   // Up axis: load the same GLB again with the new turn, so framing, the floor, the ground shadow,
   // part boxes and wood coordinates all follow (Booth.setModel re-frames and restarts the tracer).
@@ -282,7 +292,7 @@ export function App(): JSX.Element {
       if (seq !== loadSeq.current) return;
       setModel(m);
       setCamera((c) => (c.dof.focusPoint ? { ...c, dof: { ...c.dof, focusPoint: null, focusDistanceM: null } } : c));
-      setNotes([`Turned the model: ${UP_AXIS_LABELS[up]}.`, ...(up === 'auto' && m.normalize.upAxisUsed === '+Y' ? [AUTO_Y_UP_NOTE] : [])]);
+      showNotes([info(`Turned the model: ${UP_AXIS_LABELS[up]}.`), ...(up === 'auto' && m.normalize.upAxisUsed === '+Y' ? [info(AUTO_Y_UP_NOTE)] : [])]);
     } catch (e) {
       setError(`Couldn't turn the model: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
@@ -488,27 +498,13 @@ export function App(): JSX.Element {
       </header>
 
       <main>
-        {/* Live regions stay in the DOM so screen readers hear what is added to them. */}
-        <div class="messages">
-          <div role="alert">
+        <Notes loadId={notes.id} loadNotes={notes.items} lightingFailed={envNote !== null} open={notesOpen} onToggle={setNotesOpen} />
+        <section class="viewport" aria-label="Preview">
+          {/* Live regions stay in the DOM so screen readers hear what is added to them. */}
+          <div role="alert" class="errors">
             {webglError && <p class="error">{webglError}</p>}
             {error && <p class="error" data-testid="error">{error}</p>}
           </div>
-          <div role="status">
-            {loading && <p class="note">Loading…</p>}
-            {preparing && (
-              <p class="note" data-testid="preparing">
-                Preparing model…{buildProgress !== null && buildProgress < 1 ? ` ${Math.round(buildProgress * 100)}%` : ''}
-              </p>
-            )}
-            {notes.map((n) => (
-              <p class="note" key={n}>
-                {n}
-              </p>
-            ))}
-          </div>
-        </div>
-        <section class="viewport" aria-label="Preview">
           <div class="picture">
             {/* Before the canvas so it comes first in the Tab order; it is drawn on top. */}
             {!model && (
@@ -536,9 +532,17 @@ export function App(): JSX.Element {
                 setCamera({ ...camera, margin: Math.max(-0.5, Math.min(3, camera.margin + e.deltaY * 0.001)) });
               }}
             />
-            {/* Over the picture, so a missed click never moves it. */}
-            <div role="status" class="focus-miss">
-              {focusNote && <p class="note small">{focusNote}</p>}
+            {/* Over the picture, so it doesn't change size while a model loads or after a missed click. */}
+            <div class="on-picture">
+              <div role="status">
+                {loading && <p class="note small">Loading…</p>}
+                {preparing && (
+                  <p class="note small" data-testid="preparing">
+                    Preparing model…{buildProgress !== null && buildProgress < 1 ? ` ${Math.round(buildProgress * 100)}%` : ''}
+                  </p>
+                )}
+              </div>
+              <div role="status">{focusNote && <p class="note small">{focusNote}</p>}</div>
             </div>
           </div>
           <div class="controls">

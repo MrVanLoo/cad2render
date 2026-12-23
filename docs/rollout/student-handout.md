@@ -69,9 +69,13 @@ Drag your `.glb` into the window, or click **Open GLB or setup…**.
 
 In the **Render** tab, change **Up axis** until your model stands the right way up. **Auto** is right
 for an export with "Export models oriented Y axis up" unchecked, and usually for one with it
-checked too. If Auto still gets it wrong, try **Z up** or **Y up**.
-The camera,
+checked too. If Auto still gets it wrong, try **Z up** or **Y up**. The camera,
 floor and shadow follow the model. Your setup file remembers the choice.
+
+### Read the notes
+
+Notes about your files show above the tabs. Read any that start with **Check this**: something in your
+model, setup file or lighting needs a look. **Hide notes** makes room; **Show notes** brings them back.
 
 ### Check the parts list
 
@@ -91,6 +95,8 @@ applies it to every part with the same color. **Reset** undoes it.
 
 ### Scene
 
+In the **Scene** tab:
+
 - **Environment:** the lighting. *Studio, white (like Onshape)* is the default: your colors as
   Onshape shows them, on white, with a soft shadow. Use *Studio, night* if your model has Light
   parts.
@@ -99,29 +105,33 @@ applies it to every part with the same color. **Reset** undoes it.
 
 ### Lighting
 
+In the **Lighting** tab:
+
 - **Fill light** makes the soft light from all around brighter or darker.
 - **Turn environment** moves the reflections around.
 - **Key light** is one strong light, like a lamp. It gives each side of your model a different
   shade and casts a crisp shadow. Change its **strength**, its **direction** (seen from the camera:
   front left, the right, behind…) and its **height**.
 - Colors look pale or washed out? Turn **Fill light** down and **Key strength** up, or go
-  back to *Studio, white (like Onshape)*.
+  back to *Studio, white (like Onshape)* in the **Scene** tab.
 
 ### Camera
 
+In the **Camera** tab:
+
 - Click a view: **Hero**, **Front**, **Isometric**, and more.
-- Drag the image to orbit. Scroll to zoom out or in.
+- Drag the picture to orbit, on any tab. Scroll on it to zoom out or in.
 - **Focal length:** higher numbers flatten the look, like a zoom lens.
 
 ### Depth of field (blurry background)
 
-1. Check **Depth of field**. The aperture starts at **f/2.8**.
+1. In the **Camera** tab, check **Depth of field**. The aperture starts at **f/2.8**.
 2. **Click the spot on your model** you want sharp. The booth focuses there.
 3. Lower f-numbers blur more. f/5.6 and up looks almost all sharp.
 
 ### Transparent PNG (for slides and posters)
 
-Set **Background** to **Transparent (PNG)**. Keep **Keep the ground shadow** checked so your
+In the **Scene** tab, set **Background** to **Transparent (PNG)**. Keep **Keep the ground shadow** checked so your
 model doesn't float. The checkerboard shows where the PNG will be see-through.
 
 ### Render and save the picture
@@ -145,8 +155,8 @@ either file. Matching names are how Mr. Van Loo's renderer finds your settings.
 1. Export a new GLB (same settings as before).
 2. Click **Open GLB or setup…** and pick **both** the new `.glb` and your `.renderbooth.json`
    (hold ⌘ to pick two). Or drag both in together.
-3. Your materials and camera come back. The booth tells you about any overrides whose part is
-   gone.
+3. Your materials and camera come back. A **Check this** note above the tabs lists any
+   overrides whose part is gone.
 
 ## 4. Submit on Schoology
 
@@ -163,6 +173,8 @@ Same name, two endings. Add your PNG too if the assignment asks for it.
 
 - Booth is blank or says WebGL failed: make sure you're in Chrome, then quit and reopen Chrome.
 - Rendering is very slow: use Draft, a smaller Output, or export your model at Coarse.
-- Model lying flat, on its side, or upside down: change **Model → Up axis** (step 3). If no
+- Model lying flat, on its side, or upside down: change **Up axis** in the **Render** tab (step 3). If no
   choice fixes it, tell Mr. Van Loo, and include your GLB.
+- A note says the lighting didn't load: in the **Scene** tab, pick another **Environment**, then yours
+  again. If the note stays, tell Mr. Van Loo.
 - Parts look wrong: tell Mr. Van Loo, and include your GLB.

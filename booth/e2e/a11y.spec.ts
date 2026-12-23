@@ -67,6 +67,14 @@ test('axe: no serious or critical violations, light and dark', async ({ page, br
 
   if (!slow) {
     // The controls that only show up with options on: aperture, focus note, transparent note.
+    // Notes, with one to check.
+    const setup = { schemaVersion: 2, overrides: { Gone: { family: 'brass' } }, colorOverrides: {} };
+    await page.getByTestId('file-input').setInputFiles([
+      { name: 'smoke.renderbooth.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(setup)) },
+      { name: 'smoke.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from(await smokeModel()) },
+    ]);
+    await expect(page.getByTestId('notes')).toContainText('No part matches 1 saved override(s): Gone.');
+    await scanBoth('notes');
     await openTab(page, 'Camera');
     await page.getByTestId('dof').check();
     await expect(page.getByTestId('fstop')).toBeVisible();
@@ -111,7 +119,7 @@ test('keyboard: open, the drop-zone button and the canvas are reachable in order
     }
     await page.getByTestId('file-input').focus();
   } else {
-    const stops = await tabStops(page, 9);
+    const stops = await tabStops(page, 11); // two more in a build without HDRIs, whose lighting note comes first
     const at = (re: RegExp): number => stops.findIndex((s) => re.test(s));
     const msg = stops.join(' | ');
     expect(at(/^input:Open GLB or setup/), msg).toBe(0);

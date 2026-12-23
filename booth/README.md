@@ -350,12 +350,12 @@ model too big for the GPU says so" uses it (Chrome with WebGPU only, so not in C
 
 ## Lighting
 
-Scene panel, **Lighting** (ADR 0009, `src/scene/lighting.ts`):
+**Lighting** tab (ADR 0009, `src/scene/lighting.ts`):
 
 - **Fill light** (the environment's light), −2 to +2 stops: `environmentIntensity` and `backgroundIntensity` are
   `2^(preset exposureEv + intensityEv)`.
 - **Turn environment**: the HDRI's rotation (`rotationDeg`), as before.
-- **Background → White, like Onshape** (the default, from `studio_white`): the tracer renders like
+- **Scene tab → Background → White, like Onshape** (the default, from `studio_white`): the tracer renders like
   Transparent; Save PNG runs the transparent composite, then `flattenOnWhite` lays it over white with
   the ground shadow at the preset's `shadowOpacity`. The preview shows the gray floor that catches
   the shadow over a white canvas.
@@ -367,12 +367,12 @@ Tone mapping is Khronos PBR Neutral (`NeutralToneMapping`, from `look.json`), as
 default `studio_white` uses the dark studio HDRI at −5 stops plus a key light from the upper right,
 and matches Onshape's shaded colors (ADR 0009 has the measurements); the setup file saves
 `environment.intensityEv` and `environment.keyLight`, and the queue renders them the same way
-(`shared/presets/PRESETS.md`, Lighting). The Render panel's **Turning it in** note tells students
+(`shared/presets/PRESETS.md`, Lighting). The Render tab's **Turning it in** note tells students
 that the setup file plus the GLB is what the render queue uses.
 
 ## Transparent background
 
-Scene > Background: **Sweep or environment** (the default) or **Transparent (PNG)**. Transparent
+Scene tab, Background: **Sweep or environment** (the default) or **Transparent (PNG)**. Transparent
 hides the sweep and the environment behind the model (`scene.background = null`, so camera rays
 that miss write alpha 0); the environment still lights the model and shows in its reflections.
 The canvas shows a checkerboard where the PNG will be see-through.
@@ -395,7 +395,7 @@ Provenance records `background.mode` and `background.groundShadow` ("composited"
 
 ## Depth of field
 
-Camera > **Depth of field** (off by default) with an aperture from f/1.4 to f/22 (default f/2.8; at student-model scale f/5.6 and up look nearly all sharp).
+Camera tab, **Depth of field** (off by default) with an aperture from f/1.4 to f/22 (default f/2.8; at student-model scale f/5.6 and up look nearly all sharp).
 With it on, a click on the image (a press that moves under 4 px; longer drags still orbit)
 raycasts the model and focuses on the point hit; a click that misses says so. The booth keeps
 that point in focus as the camera orbits, and "Focus on the model center" clears it. The UI shows
@@ -510,6 +510,12 @@ column of tabs (Render, Camera, Scene, Lighting, Parts). `src/app/Tabs.tsx` has 
 wide or 560 px high the tabs go under the picture and the page scrolls. A closed tab's controls stay
 in the page but can't be clicked, so an e2e test calls `openTab()` first.
 
+Notes about a load, and lighting that failed to load, sit over the tabs (`src/app/Notes.tsx`), so they
+show on every tab and never shrink the picture. A note to `check()` is boxed, starts with "Check this"
+and comes first; `info()` is plain. **Hide notes** leaves the count, and the next load or lighting
+failure opens them again. Errors sit over the picture and stay until a load works. "Loading…" and
+"Preparing model…" are drawn on the picture.
+
 ## Accessibility
 
 Target: WCAG 2.1 AA. `e2e/a11y.spec.ts` runs in all four projects (both builds, Chromium and
@@ -537,7 +543,8 @@ What is covered and checked automatically:
   3 px `:focus-visible` ring.
 - **Tabs.** The settings follow the ARIA tabs pattern: one Tab stop, then arrow keys, Home and End.
 - **Live regions.** Errors sit in a `role="alert"` region; "Loading…", "Preparing model…", the
-  load notes and the focus-miss note sit in `role="status"` regions. Render progress is announced
+  notes and the focus-miss note sit in `role="status"` regions. The notes' regions are always on the page
+  and only emptied, never hidden, so new notes are announced after a student hides the old ones. Render progress is announced
   only when a render starts and when it finishes ("Render done at 64 samples. Save PNG is
   ready."), never per sample: the sample counter and progress bar are not live.
 - **Contrast.** Text is at least 4.5:1 and control outlines at least 3:1 against the panel and

@@ -40,6 +40,12 @@ a render changes how a student judges its materials, so the booth can't copy tha
    Each row is drawn as a block, with table roles spelled out and the column headings kept for screen
    readers.
 
+10. **Notes cost the settings, not the picture.** They sit over the tabs, so every tab shows them. In the
+   first version they sat over the picture: five notes in a 1280 × 591 window shrank it from 688 × 387
+   to 334 × 188 and cut off the last. Now it keeps its size. What a student has to check comes first,
+   boxed. The list takes at most half the window, then scrolls, and can be hidden down to its count.
+   Errors still sit over the picture, because nothing renders until they're resolved.
+
 What this gives up: one group of settings at a time, so lighting and parts can't be seen together.
 
 ## Consequences
