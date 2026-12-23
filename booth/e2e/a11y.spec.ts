@@ -1,4 +1,4 @@
-// WCAG 2.1 AA checks: axe-core scans in both color schemes, before and after loading a GLB, plus
+// WCAG 2.1 AA checks: axe-core scans in both themes, before and after loading a GLB, plus
 // keyboard reachability, the live regions and reduced motion. None of this needs the GPU (no
 // render is started), so it runs on CI like the rest. VoiceOver still needs a human (README,
 // "Accessibility").
@@ -36,7 +36,8 @@ async function scan(page: Page, label: string): Promise<void> {
   expect(bad, `axe ${label}`).toEqual([]);
 }
 
-// One page load for both color schemes: emulateMedia restyles the page live. On CI, Chromium
+// One page load for both themes: setting data-theme, as the Theme buttons do, restyles the page
+// live without a click that a busy page would answer late (theme.spec.ts clicks them). On CI, Chromium
 // draws WebGL in software (SwiftShader), page loads take a minute or more, and with depth of field
 // and the transparent background on the preview keeps it too busy to answer axe in time, so that
 // third scan runs locally and in WebKit only. The DOM it checks is the same in both engines.
@@ -45,7 +46,7 @@ test('axe: no serious or critical violations, light and dark', async ({ page, br
   const schemes = ['light', 'dark'] as const;
   const scanBoth = async (label: string): Promise<void> => {
     for (const scheme of schemes) {
-      await page.emulateMedia({ colorScheme: scheme });
+      await page.evaluate((t) => (document.documentElement.dataset.theme = t), scheme);
       await scan(page, `${scheme}-${label}`);
     }
   };
@@ -98,7 +99,7 @@ test('keyboard: open, the drop-zone button and the canvas are reachable in order
     }
     await page.getByTestId('file-input').focus();
   } else {
-    const stops = await tabStops(page, 6);
+    const stops = await tabStops(page, 9);
     const at = (re: RegExp): number => stops.findIndex((s) => re.test(s));
     const msg = stops.join(' | ');
     expect(at(/^input:Open GLB or setup/), msg).toBe(0);

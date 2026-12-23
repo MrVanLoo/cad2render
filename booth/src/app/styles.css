@@ -1,71 +1,83 @@
+/* The booth's own look (ADR 0010): neutral gray everywhere, so no color sits beside the picture.
+   Marigold marks what is selected, purple is the Render button. The shared colors and fonts are in
+   ../look/cad2.css. index.html starts in dark; the Theme buttons change data-theme. */
 :root {
-  color-scheme: light dark;
-  --bg: #f6f6f4;
-  --fg: #1b1b1d;
-  --muted: #6b6b70;
-  --panel: #ffffff;
-  --line: #dcdcd8;
-  --accent: #2456a6;
-  /* Text on an accent background (the primary button). */
-  --on-accent: #ffffff;
-  /* Control outlines: at least 3:1 against --panel and --bg (WCAG 1.4.11). */
-  --control-line: #85858a;
-  --warn-bg: #fff4d6;
-  --err-bg: #fde3e3;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-size: 14px;
+  color-scheme: dark;
+  --page: #262626;
+  --mat: #3a3a3a; /* around the picture */
+  --ink: #f2f2f2;
+  --on-spot: #26222e;
+  --main: #7a60b3; /* Pioneer Purple is too dark to see on this gray */
+  --slider: #b9a3e8;
+  font: 300 14px/1.45 Lexend, Verdana, sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #161618;
-    --fg: #ececee;
-    --muted: #9a9aa2;
-    --panel: #1f1f23;
-    --line: #34343a;
-    --accent: #7aa7ff;
-    --on-accent: #161618;
-    --control-line: #808088;
-    --warn-bg: #3a3218;
-    --err-bg: #4a1f1f;
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
+  --page: #dcdcdc;
+  --mat: #c6c6c6;
+  --ink: #26222e;
+  --main: var(--purple);
+  --slider: var(--purple);
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); }
-.app { padding: 12px 16px; min-height: 100vh; }
-.app.dragging { outline: 3px dashed var(--accent); outline-offset: -6px; }
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 8px; }
-h1 { font-size: 18px; margin: 0 8px 0 0; }
-h2 { font-size: 15px; margin: 16px 0 8px; }
-.muted { color: var(--muted); }
-/* Render-time estimate on a quality button; the pressed button's accent color wins. */
-.estimate { font-size: 0.85em; color: var(--muted); }
-button[aria-pressed='true'] .estimate { color: inherit; }
-.small { font-size: 12px; }
-.note, .error { padding: 6px 10px; border-radius: 6px; margin: 4px 0; }
-.note { background: var(--warn-bg); }
-.error { background: var(--err-bg); }
-button, .button, select, input[type='color'] {
-  font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--control-line);
-  border-radius: 6px; padding: 4px 10px; cursor: pointer;
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink); }
+p { margin: 0; }
+a { color: inherit; text-underline-offset: 3px; }
+strong { font-weight: 600; }
+.app.dragging { outline: 4px dashed var(--ink); outline-offset: -8px; }
+h1 { margin: 0; font: 600 27px/1 var(--display); letter-spacing: -0.03em; }
+h1::before {
+  content: ''; display: inline-block; width: 20px; height: 20px; margin-right: 10px;
+  background: var(--spot); outline: 2px solid var(--ink); vertical-align: -1px;
 }
-button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
-button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-button:disabled { opacity: 0.5; cursor: default; }
+h2, legend { font: 500 19px/1.2 var(--display); letter-spacing: -0.01em; }
+.small, .estimate { font-size: 13px; }
+
+/* Controls */
+button, .button, select {
+  min-height: 34px; padding: 5px 11px; border: 2px solid currentColor; border-radius: 0;
+  background: none; color: inherit; font: inherit; font-weight: 400; cursor: pointer;
+}
+.button { display: inline-block; }
+button:hover:not(:disabled), .button:hover { text-decoration: underline; text-underline-offset: 3px; }
+button:disabled { opacity: 0.55; cursor: default; }
+button[aria-pressed='true'] { background: var(--spot); border-color: var(--ink); color: var(--on-spot); font-weight: 600; }
+button.primary { padding-inline: 22px; border-color: var(--main); background: var(--main); color: #fff; font-weight: 600; }
+select { min-width: 0; max-width: 100%; padding: 0 4px; border-width: 0 0 2px; }
+option { background: var(--page); color: var(--ink); }
+input[type='checkbox'] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--slider); }
+input[type='range'] { width: 100%; margin: 2px 0; accent-color: var(--slider); }
+input[type='color'] { width: 54px; height: 30px; padding: 2px; border: 2px solid currentColor; border-radius: 0; background: none; cursor: pointer; }
+progress { height: 10px; accent-color: var(--slider); }
+summary { padding: 4px 0; font-weight: 400; cursor: pointer; }
 /* A visible focus ring on everything the keyboard reaches. The file input is visually hidden
    inside its label, so the label shows the ring. */
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.button:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus-visible, .button:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
 .visually-hidden {
   position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
-.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
-@media (max-width: 800px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
-.viewport { position: relative; }
-canvas {
-  display: block; width: 100%; height: auto; max-height: 72vh; object-fit: contain;
-  background: #000; border-radius: 6px; touch-action: none; cursor: grab;
-}
+.buttons { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+
+/* Messages: words and an outline, heavier when something went wrong. */
+.note, .error { margin: 6px 0; font-weight: 400; overflow-wrap: anywhere; }
+.note { padding: 5px 11px; border: 2px solid var(--ink); }
+.error { padding: 10px 14px; border: 5px solid var(--ink); font-weight: 600; }
+aside .note { border-width: 1px; font-weight: 300; }
+
+/* Header and footer */
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 20px; border-bottom: 2px solid var(--ink); font-weight: 400; }
+.theme { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+header nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+header nav [aria-current] { font-weight: 600; }
+footer { padding: 7px 20px; border-top: 2px solid var(--ink); font-size: 13px; }
+
+/* The workspace */
+main { padding: 8px 20px 20px; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 24px; align-items: start; }
+.viewport { position: relative; padding: 12px; background: var(--mat); }
+canvas { display: block; max-width: 100%; max-height: 72vh; margin: auto; background: #000; touch-action: none; cursor: grab; }
 /* Transparent background: a checkerboard shows through where the PNG will be see-through. */
 canvas.checker {
   background-color: #ccc;
@@ -74,43 +86,47 @@ canvas.checker {
   background-size: 20px 20px;
   background-position: 0 0, 10px 10px;
 }
+/* White background (ADR 0009): the see-through preview over white, as the saved PNG will be. */
+canvas.white-bg { background: #fff; }
 canvas.focus-pick { cursor: crosshair; }
+/* On the picture, not the page, so these stay the same in both themes. */
 .drop-hint {
-  position: absolute; inset: 0 0 36px 0; display: flex; flex-direction: column; gap: 8px;
-  align-items: center; justify-content: center; color: #ddd; pointer-events: none; font-size: 16px;
+  position: absolute; inset: 0 0 36px; display: flex; flex-direction: column; gap: 12px;
+  align-items: center; justify-content: center; color: #26222e; font-size: 18px; font-weight: 400; pointer-events: none;
 }
-.drop-hint p { margin: 0; }
-.drop-hint button { pointer-events: auto; color: var(--fg); }
-.progress { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
-.progress progress { flex: 1; }
-aside fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 10px; padding: 8px 10px; background: var(--panel); }
+.drop-hint p, .drop-hint button { background: #fff; }
+.drop-hint p { padding: 6px 14px; }
+.drop-hint button { pointer-events: auto; }
+.drop-hint button:focus-visible { outline-color: #26222e; }
+.progress { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-weight: 400; }
+.progress progress { flex: 1; min-width: 60px; }
+
+/* Settings */
+aside > p { margin-bottom: 10px; font-weight: 400; }
 /* A fieldset is as wide as its longest menu choice unless told otherwise, which pushed the page sideways. */
-aside fieldset { min-width: 0; }
-aside select { min-width: 0; max-width: 100%; }
-aside legend { font-weight: 600; padding: 0 4px; }
-aside label { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
-aside label.check { flex-direction: row; align-items: center; }
-.buttons { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
-table.parts { border-collapse: collapse; width: 100%; background: var(--panel); }
-table.parts th, table.parts td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: middle; }
-th.part-cell { font-weight: normal; }
+fieldset { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; border-top: 2px solid var(--ink); }
+/* Floated, so it sits under the rule and not in it. */
+legend { float: left; width: 100%; margin: 8px 0 4px; padding: 0; }
+legend + * { clear: both; }
+aside label { display: grid; gap: 2px; margin: 8px 0; }
+aside label.check { display: flex; align-items: center; gap: 8px; }
+.handoff ol { margin: 4px 0 0; padding-left: 18px; }
+.handoff li { margin-bottom: 4px; }
+.handoff code { font: inherit; font-weight: 600; overflow-wrap: anywhere; }
+
+/* Parts */
+.part-section h2 { margin: 16px 0 8px; }
+table.parts { width: 100%; border-collapse: collapse; }
+table.parts th, table.parts td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--ink); font-weight: 300; text-align: left; vertical-align: middle; }
+table.parts thead th { font-size: 13px; font-weight: 400; }
+.part-name { font-weight: 600; overflow-wrap: anywhere; }
 td.override { display: flex; flex-wrap: wrap; gap: 6px; }
-.swatches { display: inline-flex; gap: 2px; margin-right: 6px; vertical-align: middle; }
-.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); }
-.step { font-size: 12px; padding: 2px 6px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
-.step-palette, .step-render_tag { border-color: #3a8a4a; }
-.step-fallback { border-color: #b07a12; }
-.step-part_override, .step-color_override { border-color: var(--accent); }
+.swatches { display: inline-flex; gap: 2px; margin-right: 8px; vertical-align: middle; }
+.swatch { display: inline-block; width: 18px; height: 18px; border: 2px solid var(--ink); }
+.step { display: inline-block; padding: 1px 8px; border: 1px solid var(--ink); font-size: 13px; font-weight: 400; white-space: nowrap; }
+.step-fallback { border: 2px dashed var(--ink); font-weight: 600; }
+
+@media (max-width: 800px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
-
-/* "Turning it in": how the setup file reaches the render queue. */
-.handoff { margin-top: 0.5rem; }
-.handoff summary { cursor: pointer; }
-.handoff ol { margin: 0.4rem 0 0; padding-left: 1.2rem; }
-.handoff li { margin-bottom: 0.3rem; }
-.handoff code { word-break: break-all; }
-
-/* White background (ADR 0009): the see-through preview over white, as the saved PNG will be. */
-canvas.white-bg { background: #fff; }

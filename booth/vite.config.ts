@@ -71,7 +71,8 @@ const STRICT = {
   'script-src': ["'self'"],
   'style-src': ["'self'"],
   'img-src': ["'self'", 'blob:', 'data:'],
-  'font-src': ["'self'"],
+  // Every font is inside the stylesheet (assetsInlineLimit below), so none is fetched after load.
+  'font-src': ['data:'],
   'connect-src': ["'none'"],
   // The WebGPU tracer builds BVHs in workers started from blob: URLs (src/render/bvh-worker.ts).
   'worker-src': ['blob:'],
@@ -149,6 +150,8 @@ export default defineConfig(({ command, mode }) => {
       // Safari and Chrome only.
       modulePreload: { polyfill: false },
       target: 'es2022',
+      // A font file would be requested when text first uses it, which breaks the no-network rule.
+      assetsInlineLimit: (file) => (file.endsWith('.woff2') ? true : undefined),
       chunkSizeWarningLimit: 4000,
     },
   };
