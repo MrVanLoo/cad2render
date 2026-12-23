@@ -230,7 +230,6 @@ export function App(): JSX.Element {
             `This model has ${m.triangles.toLocaleString()} triangles, more than ${TRIANGLE_WARNING.toLocaleString()}. Rendering will be slow. Re-export the GLB from Onshape at Coarse or Medium resolution.`,
           );
         }
-        if (m.normalize.provisional) msgs.push('Using provisional GLB rules (auto up axis, meters) until spike S1 writes shared/glb/GLB.md.');
         if (nextUp !== 'auto') msgs.push(`Up axis: ${UP_AXIS_LABELS[nextUp]}.`);
         else if (m.normalize.upAxisUsed === '+Y') msgs.push(AUTO_Y_UP_NOTE);
         const rep = reapplyReport(m.parts, nextOverrides);
