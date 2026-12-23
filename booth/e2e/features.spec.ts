@@ -326,6 +326,7 @@ test('depth of field: click focuses on the model, settings reach the PNG and the
   await page.getByTestId('fstop').selectOption('1.4');
   await expect(page.getByTestId('focus-note')).toContainText('(model center)');
   // Click the middle of the image: the middle cube.
+  await page.getByTestId('canvas').scrollIntoViewIfNeeded(); // the settings above may have scrolled it away
   const box = await page.getByTestId('canvas').boundingBox();
   if (!box) throw new Error('no canvas');
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

@@ -63,15 +63,16 @@ function boothAssets(): Plugin {
 
 // ---------------------------------------------------------------------------------------------
 // Content-Security-Policy. connect-src 'none' makes "no network after load" something the
-// browser enforces. Dev needs a websocket for HMR and inline <style> tags for CSS, so dev gets a
-// relaxed policy and builds get the strict one.
+// browser enforces. Dev needs a websocket for HMR, inline <style> tags for CSS and the fonts as files,
+// so dev gets a relaxed policy and builds get the strict one.
 // ---------------------------------------------------------------------------------------------
 const STRICT = {
   'default-src': ["'none'"],
   'script-src': ["'self'"],
   'style-src': ["'self'"],
   'img-src': ["'self'", 'blob:', 'data:'],
-  'font-src': ["'self'"],
+  // Every font is inside the stylesheet (assetsInlineLimit below), so none is fetched after load.
+  'font-src': ['data:'],
   'connect-src': ["'none'"],
   // The WebGPU tracer builds BVHs in workers started from blob: URLs (src/render/bvh-worker.ts).
   'worker-src': ['blob:'],
@@ -96,7 +97,12 @@ function csp(mode: 'dev' | 'build' | 'single'): Plugin {
         let policy: Policy = STRICT;
         // BOOTH_DEV_STRICT_CSP=1 keeps the build policy in dev, to see what it breaks.
         if (mode === 'dev' && process.env.BOOTH_DEV_STRICT_CSP !== '1') {
-          policy = { ...STRICT, 'style-src': ["'self'", "'unsafe-inline'"], 'connect-src': ["'self'", 'ws:', 'wss:'] };
+          policy = {
+            ...STRICT,
+            'style-src': ["'self'", "'unsafe-inline'"],
+            'font-src': ["'self'", 'data:'],
+            'connect-src': ["'self'", 'ws:', 'wss:'],
+          };
         }
         // The single-file build gets hashes for its inline script and style after bundling.
         return html.replace('%BOOTH_CSP%', mode === 'single' ? '%BOOTH_CSP_SINGLE%' : cspMeta(policy));
@@ -149,6 +155,8 @@ export default defineConfig(({ command, mode }) => {
       // Safari and Chrome only.
       modulePreload: { polyfill: false },
       target: 'es2022',
+      // A font file would be requested when text first uses it, which breaks the no-network rule.
+      assetsInlineLimit: (file) => (file.endsWith('.woff2') ? true : undefined),
       chunkSizeWarningLimit: 4000,
     },
   };

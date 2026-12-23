@@ -494,6 +494,15 @@ color override ("All this color"), then the resolver. Open the GLB and the setup
 (multi-select or drop both); the booth reports overrides that no longer match a part. Unknown
 materials, views, and environments are dropped with a warning instead of failing the load.
 
+## Look and themes
+
+The booth uses the cad2 tools' look over neutral gray (ADR 0010). `src/look/cad2.css` holds the colors
+and fonts that all the tools share, for now a hand copy from cad2ascope; `src/app/styles.css` holds the
+rest. The booth opens in dark whatever the computer is set to. **Theme** in the header switches to
+light, and `localStorage` (`render-booth-theme`) remembers it in that browser. The theme never changes
+the render, the PNG or the setup file. Fonts are built into the stylesheet as `data:` URLs, and their
+licenses ship in `licenses/`.
+
 ## Accessibility
 
 Target: WCAG 2.1 AA. `e2e/a11y.spec.ts` runs in all four projects (both builds, Chromium and
@@ -502,8 +511,8 @@ pinned with `axe-core` 4.14.0 through `pnpm.overrides`; it never reaches the pag
 
 What is covered and checked automatically:
 
-- **axe-core** with the `wcag2a`, `wcag2aa`, `wcag21a` and `wcag21aa` rules, in light and dark
-  color schemes: on the empty booth, after loading a small GLB, and with depth of field and the
+- **axe-core** with the `wcag2a`, `wcag2aa`, `wcag21a` and `wcag21aa` rules, in both
+  themes: on the empty booth, after loading a small GLB, and with depth of field and the
   transparent background on (that last scan is skipped in Chromium on CI, where software WebGL
   keeps the page too busy; WebKit on CI and both engines locally still run it). Any serious or
   critical violation fails the test; the full results are attached to each test and summarized
@@ -518,14 +527,13 @@ What is covered and checked automatically:
   file…" button. The canvas is focusable: arrow keys orbit 15° per press, + and − change the
   margin. Depth of field focuses on the model center by default, so clicking the canvas to focus
   elsewhere is optional; "Focus on the model center" undoes it. Every focusable element gets a
-  2 px accent `:focus-visible` ring.
+  3 px `:focus-visible` ring.
 - **Live regions.** Errors sit in a `role="alert"` region; "Loading…", "Preparing model…", the
   load notes and the focus-miss note sit in `role="status"` regions. Render progress is announced
   only when a render starts and when it finishes ("Render done at 64 samples. Save PNG is
   ready."), never per sample: the sample counter and progress bar are not live.
 - **Contrast.** Text is at least 4.5:1 and control outlines at least 3:1 against the panel and
-  page in both themes (`--control-line`; the dark theme's primary button uses dark text,
-  `--on-accent`).
+  page in both themes. Marigold is only ever a fill under dark text.
 - **Structure.** `lang="en"`, one `h1`, landmarks (header, main with the preview, settings and
   parts), and the parts table has a caption, column headers and a row header per part.
 - **Reduced motion.** The booth has no CSS animation; `prefers-reduced-motion: reduce` turns off

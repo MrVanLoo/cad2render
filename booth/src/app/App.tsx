@@ -18,6 +18,7 @@ import { defaultCamera, defaultEnvironment, defaultSceneState, parse, reapplyRep
 import { AUTO_Y_UP_NOTE, UP_AXES, UP_AXIS_LABELS, isUpAxis, type UpAxis } from '../glb/up-axis';
 import { PartList } from './PartList';
 import { provenance, stampPng } from './provenance';
+import { savedTheme, saveTheme, type Theme } from './theme';
 
 const BOOTH_VERSION = __BOOTH_VERSION__;
 
@@ -37,6 +38,16 @@ function flagsFor(renderer: RendererKind | null): MaterialFlags {
 function rendererPrefFromUrl(): 'auto' | 'webgl' {
   return new URLSearchParams(location.search).get('renderer') === 'webgl' ? 'webgl' : 'auto';
 }
+
+/**
+ * The other cad2 tools. New tabs, so a click never loses the model and its overrides. The school
+ * network blocks GitHub Pages for students; cad2ascope has another address, the other two don't.
+ */
+const CAD2_TOOLS = [
+  { name: 'cad2ascope', url: 'https://cad2ascope.pages.dev' },
+  { name: 'cad2yaps', url: 'https://frc1076.github.io/cad2yaps/' },
+  { name: 'cad2mosim-mod', url: 'https://frc1076.github.io/cad2mosim-mod/' },
+] as const;
 
 const RENDERER_LABEL: Record<RendererKind, string> = { webgpu: 'WebGPU', webgl: 'WebGL' };
 
@@ -101,6 +112,7 @@ export function App(): JSX.Element {
   const [dragging, setDragging] = useState(false);
   const [webglError, setWebglError] = useState<string | null>(null);
   const orbiting = useRef(false);
+  const [theme, setTheme] = useState<Theme>(() => savedTheme(() => localStorage));
   const [preparing, setPreparing] = useState(false);
   // BVH build progress (0..1) during a WebGPU worker build, else null.
   const [buildProgress, setBuildProgress] = useState<number | null>(null);
@@ -178,6 +190,12 @@ export function App(): JSX.Element {
       boothRef.current = null;
     };
   }, [canvasKey, rendererPref]);
+
+  const pickTheme = (next: Theme): void => {
+    document.documentElement.dataset.theme = next;
+    saveTheme(next, () => localStorage);
+    setTheme(next);
+  };
 
   const outPreset = outputPreset(out.id);
   useEffect(() => boothRef.current?.setOutputSize(outPreset.width, outPreset.height), [outPreset.width, outPreset.height, boothReady]);
@@ -447,6 +465,23 @@ export function App(): JSX.Element {
           Save setup
         </button>
         <span class="muted">v{BOOTH_VERSION} · nothing leaves this computer</span>
+        <div class="theme" role="group" aria-label="Theme">
+          <span aria-hidden="true">Theme</span>
+          <button type="button" aria-pressed={theme === 'dark'} onClick={() => pickTheme('dark')}>
+            Dark
+          </button>
+          <button type="button" aria-pressed={theme === 'light'} onClick={() => pickTheme('light')}>
+            Light
+          </button>
+        </div>
+        <nav aria-label="cad2 tools (open in a new tab)">
+          {CAD2_TOOLS.map((t) => (
+            <a key={t.name} href={t.url} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+              {t.name}
+            </a>
+          ))}
+          <span aria-current="page">cad2render</span>
+        </nav>
       </header>
 
       <main>
@@ -824,6 +859,12 @@ export function App(): JSX.Element {
           </section>
         )}
       </main>
+
+      <footer>
+        <p>
+          Render Booth is part of cad2render, built by Bill Van Loo using Claude Code. It is released under an MIT license. Please don't use cad2render if you're uncomfortable using tools built with AI assistance.
+        </p>
+      </footer>
     </div>
   );
 }
