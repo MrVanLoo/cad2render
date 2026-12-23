@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { readTextChunks } from '../src/png/png-text';
 import { smokeModel, woodModel } from './make-glb';
+import { expectControlsInView } from './ui';
 
 interface Watch {
   afterLoad: string[];
@@ -72,6 +73,7 @@ test('at MacBook Air size the page never scrolls sideways, and students see no d
   await expect(page.getByTestId('part-row')).toHaveCount(4);
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(sideways).toBe(0);
+  await expectControlsInView(page, 'model'); // the one layout check CI's Chromium runs; the rest are in layout.spec.ts
   await expect(page.locator('main')).not.toContainText(/spike|GLB\.md|provisional/);
   expect(w.pageErrors).toEqual([]);
 });

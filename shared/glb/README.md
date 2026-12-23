@@ -123,7 +123,7 @@ expected values consistent with the rules). The runners:
 
 Onshape's "Export models oriented Y axis up" option decides whether a part's up direction lands
 on glTF +Y or +Z, and nothing in the file says which (S1's Skadis board, `docs/spikes/S1.md`). So
-the student can say which GLB axis points up: the booth's **Model → Up axis**, saved as
+the student can say which GLB axis points up: the booth's **Up axis** (Render tab), saved as
 `.renderbooth.json` `model.upAxis` (schema version 2), and job.json `upAxis` in the queue. The
 values are `auto`, `+Y`, `+Z`, `-Y`, `-Z`, `+X`, `-X`. `auto` is Z up (ADR 0004) unless the model's box,
 measured in glTF's own frame, shows the "Y axis up" option was on: the model lies entirely at

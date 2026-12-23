@@ -192,7 +192,7 @@ test('up axis: turning the model re-frames it, and the setup file and a reload k
   await openTab(page, 'Render');
   await upAxis.selectOption('+Y');
   await expect(stats).toHaveAttribute('data-size', '200,120,110');
-  await expect(page.getByRole('status').first()).toContainText('Turned the model: Y up');
+  await expect(page.getByTestId('notes')).toContainText('Turned the model: Y up');
   await expect(page.getByTestId('part-row')).toHaveCount(4); // same parts, same keys
   // X up: the 200 mm width stands up; glTF (x, y, z) -> (-z, y, x), so depth runs across.
   await upAxis.selectOption('+X');
@@ -242,7 +242,7 @@ test('up axis: auto stands a Y-up export up and says how to undo it (ADR 0008)',
   await expect(page.getByLabel(/^Up axis/)).toHaveValue('auto');
   // Y up: the 130 mm with the pull is the height, not the 100 mm depth.
   await expect(stats).toHaveAttribute('data-size', '100,100,130');
-  await expect(page.getByRole('status').first()).toContainText('Auto stood the model Y up');
+  await expect(page.getByTestId('notes')).toContainText('Auto stood the model Y up');
   // Z up undoes it: the box lies on its back.
   await openTab(page, 'Render');
   await page.getByLabel(/^Up axis/).selectOption('+Z');

@@ -218,7 +218,7 @@ approval, then reopen the ruleset; it starts enforcing on its own.
 - Things that changed since you last looked, worth a check:
   - RK-01 should resolve to anodized red by "palette match", and the Skadis board should stand
     upright on **Up axis → Auto** (ADR 0004, 0005). The GitHub Pages copy updates when #47 merges.
-  - The **Model → Up axis** menu: its popup, the keyboard, and how VoiceOver reads the labels.
+  - The **Up axis** menu (**Render** tab): its popup, the keyboard, and how VoiceOver reads the labels.
   - Loading one model after another, or reloading the setup, a few times in a row: Preact 11
     (#34) changed when cleanup runs, so watch for the renderer slowing down or the page getting
     heavier.

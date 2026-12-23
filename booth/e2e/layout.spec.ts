@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { bigModel, smokeModel } from './make-glb';
 import { TABS } from '../src/app/Tabs';
-import { openTab } from './ui';
+import { expectControlsInView, openTab, skipInCiChromium } from './ui';
 
 async function open(page: Page, width: number, height: number): Promise<void> {
   await page.setViewportSize({ width, height });
@@ -27,6 +27,7 @@ async function box(page: Page, what: ReturnType<Page['locator']>): Promise<{ x: 
 }
 
 test('MacBook Air size: slide, 4:5 and square pictures show whole, with Render in view', async ({ page }) => {
+  skipInCiChromium();
   await open(page, 1470, 800);
   await openTab(page, 'Render');
   for (const [id, ratio] of [['slide_16x9', 16 / 9], ['portfolio_4x5', 4 / 5], ['square', 1]] as const) {
@@ -42,21 +43,8 @@ test('MacBook Air size: slide, 4:5 and square pictures show whole, with Render i
   }
 });
 
-/** Render (or Stop), Save PNG, the progress bar and the whole picture are in the window, and the page doesn't scroll. */
-async function expectControlsInView(page: Page, label: string): Promise<void> {
-  for (const [name, what] of [
-    ['picture', page.getByTestId('canvas')],
-    ['Render or Stop', page.getByRole('button', { name: /^(Render|Stop)$/ })],
-    ['Save PNG', page.getByRole('button', { name: 'Save PNG' })],
-    ['progress', page.getByTestId('progress')],
-  ] as const) {
-    await expect(what, `${name}, ${label}`).toBeInViewport({ ratio: 1 });
-  }
-  expect(await overflow(page), label).toEqual({ x: 0, y: 0 });
-}
-
-test('a render keeps going while tabs change, with its controls in view and every choice kept', async ({ page, browserName }) => {
-  test.skip(!!process.env.CI && browserName === 'chromium', 'software WebGL on CI is too slow for a render; WebKit on CI and local runs cover this');
+test('a render keeps going while tabs change, with its controls in view and every choice kept', async ({ page }) => {
+  skipInCiChromium();
   await open(page, 1470, 800);
   await expectControlsInView(page, 'no model');
   await page.getByTestId('file-input').setInputFiles({ name: 'many.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from(await bigModel(20_000, 40)) });
@@ -109,6 +97,7 @@ test('a render keeps going while tabs change, with its controls in view and ever
 });
 
 test('many parts: only the Parts tab scrolls', async ({ page }) => {
+  skipInCiChromium();
   await open(page, 1470, 800);
   await page.getByTestId('file-input').setInputFiles({ name: 'many.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from(await bigModel(20_000, 300)) });
   await expect(page.getByTestId('part-row')).toHaveCount(300);
@@ -119,6 +108,7 @@ test('many parts: only the Parts tab scrolls', async ({ page }) => {
 });
 
 test('a narrow window stacks the tabs under the picture, and nothing runs off the side', async ({ page }) => {
+  skipInCiChromium();
   await open(page, 480, 800);
   await page.getByTestId('file-input').setInputFiles({ name: 'smoke.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from(await smokeModel()) });
   await expect(page.getByTestId('part-row')).toHaveCount(4);
