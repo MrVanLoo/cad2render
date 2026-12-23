@@ -65,6 +65,17 @@ test('loads a GLB, lists parts with resolver steps, and the sample counter rises
   expect(w.afterLoad).toEqual([]);
 });
 
+test('at MacBook Air size the page never scrolls sideways, and students see no developer notes', async ({ page }) => {
+  await page.setViewportSize({ width: 1470, height: 800 });
+  const w = await open(page);
+  await loadModel(page);
+  await expect(page.getByTestId('part-row')).toHaveCount(4);
+  const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(sideways).toBe(0);
+  await expect(page.locator('main')).not.toContainText(/spike|GLB\.md|provisional/);
+  expect(w.pageErrors).toEqual([]);
+});
+
 test('renderer: WebGPU when the browser has an adapter, else WebGL; ?renderer=webgl forces WebGL (ADR 0007)', async ({ page }) => {
   test.setTimeout(300_000);
   const w = await open(page);

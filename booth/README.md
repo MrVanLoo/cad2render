@@ -202,7 +202,7 @@ S1 hasn't run, so nothing here knows how Onshape writes GLBs yet. `shared/glb/GL
 the rules. Until then:
 
 - `src/glb/normalize.ts` reads the GLB as Z up in meters (Onshape's export with "Y axis up" off,
-  ADR 0004), or as Y up when the model's box shows that option was on (ADR 0008, `autoUpAxis`), then puts the model on the floor and centers it. The UI says the rules are provisional. It passes `shared/glb/vectors/`, as the
+  ADR 0004), or as Y up when the model's box shows that option was on (ADR 0008, `autoUpAxis`), then puts the model on the floor and centers it. A saved PNG's provenance says the rules are provisional. It passes `shared/glb/vectors/`, as the
   queue's `render_job.py` does.
 - Because the up axis depends on Onshape's "Export models oriented Y axis up" option (S1's Skadis
   board loaded lying flat), **Model → Up axis** lets the student say which GLB axis points up:

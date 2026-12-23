@@ -84,6 +84,9 @@ canvas.focus-pick { cursor: crosshair; }
 .progress { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
 .progress progress { flex: 1; }
 aside fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 10px; padding: 8px 10px; background: var(--panel); }
+/* A fieldset is as wide as its longest menu choice unless told otherwise, which pushed the page sideways. */
+aside fieldset { min-width: 0; }
+aside select { min-width: 0; max-width: 100%; }
 aside legend { font-weight: 600; padding: 0 4px; }
 aside label { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
 aside label.check { flex-direction: row; align-items: center; }
