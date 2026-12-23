@@ -207,6 +207,10 @@ export class Booth {
     this.tracer.setSize(width, height);
     this.canvas.style.aspectRatio = `${width} / ${height}`;
     this.updateCamera();
+    // The tracer keeps its own copy of the camera. Without this it traced the old shape into the new
+    // size, which squashed the picture and left a ghost of the model in the PNG.
+    this.tracer.updateCamera();
+    this.restart();
   }
 
   /**

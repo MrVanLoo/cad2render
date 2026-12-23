@@ -123,6 +123,30 @@ test('transparent background without the ground: the model floats, no shadow', a
   expect(w.pageErrors).toEqual([]);
 });
 
+test('picking the output size after loading gives the same picture as picking it before', async ({ page }) => {
+  test.skip(!!process.env.CI, 'full-size render needs a GPU; run locally with pnpm -C booth test:e2e');
+  test.setTimeout(240_000);
+  const square = async (when: 'before' | 'after'): Promise<DecodedPng> => {
+    const w = await open(page);
+    if (when === 'before') await page.getByLabel(/^Output/).selectOption('square');
+    await load(page, await smokeModel(), 'smoke.glb', 4);
+    if (when === 'after') {
+      await expect.poll(() => samples(page), { timeout: 60_000 }).toBeGreaterThan(0);
+      await page.getByLabel(/^Output/).selectOption('square');
+    }
+    const { png } = await renderAndSave(page, 8, `square-${when}.png`);
+    expect([png.width, png.height]).toEqual([1600, 1600]);
+    expect(w.pageErrors).toEqual([]);
+    return png;
+  };
+  const [a, b] = [await square('before'), await square('after')];
+  // Path tracing noise moves pixels a little; a squashed model moves whole areas by a lot.
+  let moved = 0;
+  for (let i = 0; i < a.rgba.length; i += 4) if (Math.abs((a.rgba[i + 1] ?? 0) - (b.rgba[i + 1] ?? 0)) > 60) moved++;
+  test.info().annotations.push({ type: 'moved pixels', description: String(moved) });
+  expect(moved / (a.width * a.height)).toBeLessThan(0.01);
+});
+
 test('the ground shadow and the sweep shadow catcher are separate settings in the setup file', async ({ page }) => {
   test.skip(!!process.env.CI, 'needs a GPU for a responsive page; run locally with pnpm -C booth test:e2e');
   const w = await open(page);
