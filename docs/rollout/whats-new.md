@@ -2,6 +2,14 @@
 
 For students and teachers. The version is at the top of the booth, next to **Save setup**.
 
+## Next
+
+Not online yet.
+
+- **Picked materials show up on computers without WebGPU.** If it says WebGL next to your progress bar, picking a
+  material used to change nothing in the picture. Now the picture follows your choice. If clear plastic comes
+  out solid black there, reload the page and open your model again.
+
 ## 0.3.0
 
 Everything since 0.1.0. (0.2.0 was never put online.)

@@ -9,8 +9,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { decodePng, type DecodedPng } from '../src/png/png-decode';
 import { readTextChunks } from '../src/png/png-text';
 import { alphaCounts } from '../src/render/transparent';
-import { bigModel, dofModel, smokeModel, woodModel, yUpExportModel } from './make-glb';
-import { openTab } from './ui';
+import { bigModel, dofModel, makeBoxesGlb, paletteRgb, smokeModel, woodModel, yUpExportModel } from './make-glb';
+import { openTab, skipInCiChromium } from './ui';
 
 const assets = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets-cache', 'booth');
 const haveHdri = existsSync(join(assets, 'hdri_studio_soft.hdr'));
@@ -326,6 +326,101 @@ test('woods picked after the model is drawn match the same setup reopened', asyn
   expect(result.metal).toBeGreaterThan(0.02); // the comparison can see a wrong material
   expect(result.picked).toBeLessThan(0.005);
   expect(result.again).toBeLessThan(0.005);
+  expect(w.pageErrors).toEqual([]);
+});
+
+/**
+ * Share of 8 × 8 pixel blocks whose average color moved by more than 40 of 255. The WebGL tracer's preview
+ * varies from one page to the next, by up to about 30 on the shaded side of a white part.
+ */
+function movedBlocks(a: Buffer, b: Buffer): number {
+  const [p, q] = [a, b].map((x) => decodePng(new Uint8Array(x), (z) => new Uint8Array(inflateSync(z)))) as [DecodedPng, DecodedPng];
+  expect([p.width, p.height]).toEqual([q.width, q.height]);
+  const size = 8;
+  const mean = (i: DecodedPng, x: number, y: number, c: number): number => {
+    let sum = 0;
+    for (let v = 0; v < size; v++) for (let u = 0; u < size; u++) sum += i.rgba[((y + v) * i.width + x + u) * 4 + c] ?? 0;
+    return sum / size ** 2;
+  };
+  let moved = 0;
+  let blocks = 0;
+  for (let y = 0; y + size <= p.height; y += size)
+    for (let x = 0; x + size <= p.width; x += size) {
+      blocks++;
+      if ([0, 1, 2].some((c) => Math.abs(mean(p, x, y, c) - mean(q, x, y, c)) > 40)) moved++;
+    }
+  return moved / blocks;
+}
+
+test('WebGL fallback: picked materials change the picture and match the same setup reopened', async ({ page }) => {
+  // The WebGL tracer kept the materials the model loaded with (WebGLBackend.updateMaterials). A reopened setup
+  // has its materials before the first build, so it always looked right. CI runs this in WebKit.
+  skipInCiChromium();
+  test.setTimeout(600_000);
+  const w = await open(page, '?renderer=webgl');
+  await expect(page.getByTestId('renderer')).toHaveAttribute('data-renderer', 'webgl');
+  const drawn = async (): Promise<Buffer> => {
+    await page.waitForTimeout(500); // the pick reaches the tracer, and the sample count starts over
+    // Until the first sample lands the canvas shows a plain preview, which always had the right materials.
+    await expect.poll(() => samples(page), { timeout: 120_000 }).toBeGreaterThanOrEqual(32);
+    return page.getByTestId('canvas').screenshot();
+  };
+  const pick = async (families: readonly string[]): Promise<void> => {
+    for (const [i, f] of families.entries()) await page.getByTestId('part-row').nth(i).getByRole('combobox').first().selectOption(f);
+  };
+  const result: Record<string, number> = {};
+  /** Saves the setup and opens it with the model on a new page, then compares the pictures. */
+  const reopened = async (name: string, glb: Uint8Array, parts: number, picked: Buffer): Promise<void> => {
+    const setup = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save setup' }).click();
+    const file = await (await setup).path();
+    await open(page, '?renderer=webgl');
+    await page.getByTestId('file-input').setInputFiles([
+      { name: 'm.renderbooth.json', mimeType: 'application/json', buffer: readFileSync(file) },
+      { name: 'm.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from(glb) },
+    ]);
+    await expect(page.getByTestId('part-row')).toHaveCount(parts);
+    result[name] = movedBlocks(picked, await drawn());
+  };
+
+  // Two parts in one color share a material when the model loads, and must come apart when one is picked.
+  const red = paletteRgb('al_anodized.red');
+  const glb = await makeBoxesGlb([
+    { name: 'Left', rgb: red, center: [-0.07, 0, 0.03], size: [0.05, 0.05, 0.06] },
+    { name: 'Middle', rgb: red, center: [0, 0, 0.03], size: [0.05, 0.05, 0.06] },
+    { name: 'Right', rgb: [123, 45, 67], center: [0.07, 0, 0.03], size: [0.05, 0.05, 0.06] },
+  ]);
+  await load(page, glb, 'm.glb', 3);
+  const start = await drawn();
+  await page.getByTestId('part-row').nth(1).getByRole('combobox').first().selectOption('petg_printed');
+  const one = await drawn();
+  result.onePart = movedBlocks(start, one);
+  await pick(['brass', 'petg_printed', 'steel']);
+  const metal = await drawn();
+  await pick(['wood_walnut', 'wood_maple', 'rubber']);
+  const woods = await drawn();
+  result.metalToWood = movedBlocks(metal, woods);
+
+  // A second model in the same page: its materials change too.
+  const second = await yUpExportModel();
+  await load(page, second, 'm.glb', 2);
+  const secondStart = await drawn();
+  await pick(['petg_printed', 'rubber']);
+  const secondPicked = await drawn();
+  result.secondModel = movedBlocks(secondStart, secondPicked);
+  await reopened('secondReopened', second, 2, secondPicked);
+
+  // Back to the first model with the same picks, on the page that loaded the setup.
+  await load(page, glb, 'm.glb', 3);
+  await drawn();
+  await pick(['wood_walnut', 'wood_maple', 'rubber']);
+  const again = await drawn();
+  result.again = movedBlocks(woods, again);
+  await reopened('firstReopened', glb, 3, again);
+
+  test.info().annotations.push({ type: 'moved blocks', description: JSON.stringify(result) });
+  for (const k of ['onePart', 'metalToWood', 'secondModel']) expect(result[k], k).toBeGreaterThan(0.02);
+  for (const k of ['secondReopened', 'again', 'firstReopened']) expect(result[k], k).toBeLessThan(0.01);
   expect(w.pageErrors).toEqual([]);
 });
 

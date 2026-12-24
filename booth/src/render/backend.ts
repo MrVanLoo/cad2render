@@ -40,6 +40,10 @@ export interface TracerBackend {
    * responsive. Only the WebGPU backend has it (render/bvh-worker.ts); `onProgress` gets 0..1.
    */
   setSceneAsync?(scene: Scene, camera: Camera, onProgress: (fraction: number) => void): Promise<void>;
+  /**
+   * Re-reads every mesh's material, including a different material object. Don't call it while a
+   * build is waiting or after one failed: on WebGL it would build the new model's BVH on the spot.
+   */
   updateMaterials(): void;
   updateEnvironment(): void;
   /** Re-reads the scene's lights (the key light) after one was added, removed or changed. */
@@ -84,6 +88,7 @@ export class WebGLBackend implements TracerBackend {
   readonly kind = 'webgl' as const;
   readonly renderer: WebGLRenderer;
   private readonly tracer: WebGLPathTracer;
+  private built: { scene: Scene; camera: Camera } | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     // alpha: true so a transparent background reaches the PNG. With a sweep or an environment
@@ -117,10 +122,17 @@ export class WebGLBackend implements TracerBackend {
 
   setScene(scene: Scene, camera: Camera): void {
     this.tracer.setScene(scene, camera);
+    this.built = { scene, camera };
   }
 
+  /**
+   * Sets the scene again, because the WebGL tracer's own updateMaterials() only re-reads the material
+   * objects it found at the last setScene. The booth gives a part another object for each choice, so
+   * the picture never changed. setScene also redoes which material each triangle uses (parts that
+   * looked the same share one). It keeps the BVH while the geometry is the same.
+   */
   updateMaterials(): void {
-    this.tracer.updateMaterials();
+    if (this.built) this.tracer.setScene(this.built.scene, this.built.camera);
   }
 
   updateEnvironment(): void {
