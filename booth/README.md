@@ -289,8 +289,24 @@ itself now marks deprecated) and depends on GPU state, consistent with a read of
 memory. The fix here: the WebGL fallback renders without clearcoat (`MaterialFlags.clearcoat`).
 Anodized and painted metal lose their thin clear layer only in the fallback.
 
-Still open, smaller: on a cold WebGL page, RK-02's small translucent green sphere (acrylic) renders
-black, though acrylic on RK-01 and on warm pages is fine. WebGPU renders it correctly.
+Still open: **acrylic and polycarbonate** also render solid black on that first page, however they got
+there: picked, loaded, or in a reopened setup. Later pages render them correctly, and so does WebGPU.
+Checked again in Chrome on the M5 on 2026-12-23. A reload fixes the picture.
+
+### WebGL fallback: picked materials
+
+Through 0.3.0, picking a material changed nothing in the fallback. The booth gives a part a different
+material object for each choice, and `WebGLPathTracer.updateMaterials()` only re-reads the objects it found
+when the scene was set. Parts that looked the same also share one object then, so the tracer keeps them on one
+entry of its material table. `WebGLBackend.updateMaterials()` sets the scene again instead, which redoes both
+and keeps the BVH: at most about 80 ms for 3 million triangles on the M5. After updating
+three-gpu-pathtracer, rerun:
+
+- `src/render/backend.test.ts`: which material each part gets, with the real library and no GPU.
+- `pnpm test:e2e -g "WebGL fallback"`: picks materials and compares pictures with the same setup reopened. On
+  CI it runs in WebKit, because Chromium there is too slow to answer menus.
+
+The fallback's preview brightness varies by a few percent from one page to the next. WebGPU's doesn't.
 
 ## Materials
 

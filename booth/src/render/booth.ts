@@ -252,7 +252,7 @@ export class Booth {
     });
     for (const [k, m] of this.materialCache) if (!used.has(k)) m.dispose();
     this.materialCache = used;
-    this.tracer.updateMaterials();
+    this.updateTracerMaterials();
     this.restart();
   }
 
@@ -293,7 +293,7 @@ export class Booth {
       this.rebuildStage();
     } else {
       this.applyBackdropLook(state, preset.backdrop.roughness);
-      this.tracer.updateMaterials();
+      this.updateTracerMaterials();
     }
     this.tracer.updateEnvironment();
     this.restart();
@@ -507,6 +507,12 @@ export class Booth {
         this.onPreparing(false);
       }
     })();
+  }
+
+  /** Tells the tracer about changed materials, unless a build is about to read them anyway. */
+  private updateTracerMaterials(): void {
+    if (this.tracer.kind === 'webgl' && (this.buildPending || this.failed)) return;
+    this.tracer.updateMaterials();
   }
 
   private applyBackdropLook(env: EnvironmentState, roughness: number): void {
