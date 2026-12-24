@@ -278,6 +278,57 @@ test('a model too big for the GPU says so, and the next model renders', async ({
   expect(w.afterLoad).toEqual([]);
 });
 
+test('woods picked after the model is drawn match the same setup reopened', async ({ page }) => {
+  // The tracer used to compile its shader for the maps the first model had, so woods picked later read the
+  // wrong map (src/render/texture-table.ts). A reopened setup has its woods before the shader compiles.
+  test.setTimeout(240_000);
+  const w = await open(page);
+  test.skip((await page.getByTestId('renderer').getAttribute('data-renderer')) !== 'webgpu', 'needs WebGPU: pnpm test:e2e --project chrome-webgpu');
+  const glb = await smokeModel();
+  const drawn = async (): Promise<Buffer> => {
+    await page.waitForTimeout(500); // the pick reaches the tracer, and the sample count starts over
+    await expect.poll(() => samples(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(32);
+    return page.getByTestId('canvas').screenshot();
+  };
+  const pick = async (families: readonly string[]): Promise<void> => {
+    for (const [i, f] of families.entries()) await page.getByTestId('part-row').nth(i).getByRole('combobox').first().selectOption(f);
+  };
+  const woods = ['wood_walnut', 'wood_maple', 'plywood_birch', 'wood_balsa'];
+  await load(page, glb, 'smoke.glb', 4);
+  await drawn();
+  await pick(woods);
+  const picked = await drawn();
+  await pick(['brass', 'steel', 'plastic_matte', 'rubber']);
+  const metal = await drawn();
+  await pick(woods);
+  const again = await drawn();
+  const setup = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save setup' }).click();
+  const file = await (await setup).path();
+
+  await open(page);
+  await page.getByTestId('file-input').setInputFiles([
+    { name: 'smoke.renderbooth.json', mimeType: 'application/json', buffer: readFileSync(file) },
+    { name: 'smoke.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from(glb) },
+  ]);
+  await expect(page.getByTestId('part-row')).toHaveCount(4);
+  const reopened = await drawn();
+
+  // Share of pixels that moved by more than 24 of 255. Noise alone moves almost none.
+  const moved = (a: Buffer, b: Buffer): number => {
+    const [p, q] = [a, b].map((x) => decodePng(new Uint8Array(x), (z) => new Uint8Array(inflateSync(z)))) as [DecodedPng, DecodedPng];
+    let n = 0;
+    for (let i = 0; i < p.rgba.length; i += 4) if ([0, 1, 2].some((c) => Math.abs((p.rgba[i + c] ?? 0) - (q.rgba[i + c] ?? 0)) > 24)) n++;
+    return n / (p.width * p.height);
+  };
+  const result = { picked: moved(picked, reopened), again: moved(again, reopened), metal: moved(metal, reopened) };
+  test.info().annotations.push({ type: 'moved pixels', description: JSON.stringify(result) });
+  expect(result.metal).toBeGreaterThan(0.02); // the comparison can see a wrong material
+  expect(result.picked).toBeLessThan(0.005);
+  expect(result.again).toBeLessThan(0.005);
+  expect(w.pageErrors).toEqual([]);
+});
+
 test('lighting: fill light and key light reach the setup file and come back (ADR 0009)', async ({ page }) => {
   test.setTimeout(300_000);
   const w = await open(page);

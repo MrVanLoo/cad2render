@@ -9,6 +9,7 @@ import { LOOK, lookToneMapping } from '../presets/presets';
 import { flipRows, type LinearImage, type TracerBackend } from './backend';
 import { InlineBVHWorker } from './bvh-worker';
 import type { BoothFailure } from './failure';
+import { padTextureTable } from './texture-table';
 
 interface ReadableTarget {
   readonly textures: readonly Texture[];
@@ -69,6 +70,7 @@ export async function createWebGPUBackend(canvas: HTMLCanvasElement, onFailure: 
   renderer.outputColorSpace = SRGBColorSpace;
 
   const pt = new WebGPUPathTracer(renderer);
+  padTextureTable(pt); // the empty tracer may draw, and so compile, before the first scene is set
   pt.renderDelay = 0;
   pt.fadeDuration = 0;
   pt.minSamples = 1;
@@ -119,6 +121,7 @@ export async function createWebGPUBackend(canvas: HTMLCanvasElement, onFailure: 
     },
     setScene(scene: Scene, camera: Camera) {
       pt.setScene(scene, camera);
+      padTextureTable(pt);
       generation++;
       samples = 0;
     },
@@ -128,6 +131,7 @@ export async function createWebGPUBackend(canvas: HTMLCanvasElement, onFailure: 
             onBuildProgress = onProgress;
             try {
               await pt.setSceneAsync(scene, camera);
+              padTextureTable(pt);
             } finally {
               onBuildProgress = null;
             }
@@ -138,6 +142,12 @@ export async function createWebGPUBackend(canvas: HTMLCanvasElement, onFailure: 
       : {}),
     updateMaterials() {
       pt.updateMaterials();
+      // Called straight from the settings, where nothing catches a throw; a build's throw is caught.
+      try {
+        padTextureTable(pt);
+      } catch (e) {
+        onFailure({ kind: 'build', detail: e instanceof Error ? e.message : String(e) });
+      }
     },
     updateEnvironment() {
       pt.updateEnvironment();

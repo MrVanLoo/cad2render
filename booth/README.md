@@ -196,6 +196,15 @@ Single-file sizes measured 2026-11-25 with Ultra HDR environments: 1024 px with 
 - `BOOTH_WOOD_QUALITY=80` sets the JPEG quality of the downscaled maps.
 - `BOOTH_WOOD_NORMALS=0` leaves out the normal maps.
 
+The WebGPU tracer looks its maps up in a table whose length is fixed when the shader compiles. Changing
+materials doesn't recompile it, so before 0.3.0 a wood picked after the model was drawn read the wrong map
+(wrong wood, or dark and blotchy). `src/render/texture-table.ts` keeps the table at one length. It reaches
+into the library, so rerun these after updating three-gpu-pathtracer:
+
+- `src/render/texture-table.test.ts`, on CI too: the table's length, and room for every map in the manifest.
+- `pnpm test:e2e --project chrome-webgpu -g "woods picked"`, on the M5 with the wood textures fetched. It
+  compares picked woods with the same setup reopened. CI has no WebGPU, so it can't run this one.
+
 ## What's provisional until spike S1
 
 S1 hasn't run, so nothing here knows how Onshape writes GLBs yet. `shared/glb/GLB.md` will hold
@@ -445,7 +454,7 @@ rendered material. The GLB's file name is left out on purpose.
 {
   "format": "renderbooth",
   "schemaVersion": 2,
-  "boothVersion": "0.1.0",
+  "boothVersion": "0.3.0",
   "savedAt": "2026-11-24T12:00:00.000Z",
   "overrides": { "Base plate": { "family": "al_anodized", "tint": "blue", "level": null } },
   "colorOverrides": { "#7b2d43": { "family": "plastic_matte", "tint": "red", "level": null } },
