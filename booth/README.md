@@ -470,7 +470,7 @@ rendered material. The GLB's file name is left out on purpose.
 {
   "format": "renderbooth",
   "schemaVersion": 2,
-  "boothVersion": "0.3.0",
+  "boothVersion": "0.3.1",
   "savedAt": "2026-11-24T12:00:00.000Z",
   "overrides": { "Base plate": { "family": "al_anodized", "tint": "blue", "level": null } },
   "colorOverrides": { "#7b2d43": { "family": "plastic_matte", "tint": "red", "level": null } },

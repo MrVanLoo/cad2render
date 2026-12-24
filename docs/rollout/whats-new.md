@@ -2,9 +2,9 @@
 
 For students and teachers. The version is at the top of the booth, next to **Save setup**.
 
-## Next
+## 0.3.1
 
-Not online yet.
+Everything in 0.3.0, plus one fix.
 
 - **Picked materials show up on computers without WebGPU.** If it says WebGL next to your progress bar, picking a
   material used to change nothing in the picture. Now the picture follows your choice. If clear plastic comes
@@ -12,7 +12,7 @@ Not online yet.
 
 ## 0.3.0
 
-Everything since 0.1.0. (0.2.0 was never put online.)
+Everything since 0.1.0. (0.2.0 and 0.3.0 were never put online.)
 
 ### Your pictures look different
 
@@ -46,5 +46,5 @@ Everything since 0.1.0. (0.2.0 was never put online.)
 
 - The address is the same, and models still never leave the student's computer.
 - The render queue uses the same new colors and lighting. Update the queue before you render setup files
-  from 0.3.0, so the final renders match the booth.
+  from 0.3.0 or later, so the final renders match the booth.
 - The [student handout](student-handout.md) describes this version.
