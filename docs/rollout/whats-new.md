@@ -12,6 +12,8 @@ Everything since 0.1.0. (0.2.0 was never put online.)
   white, with a soft shadow. Colors no longer look washed out.
 - **You control the light.** The **Lighting** tab has **Fill light** and a **Key light** with its own
   strength, direction and height.
+- **Wood looks right.** In 0.1.0, a wood you picked after loading your model could show another wood's color
+  and grain, or come out dark. If you picked wood in 0.1.0, render it again.
 - **4:5 and square pictures** no longer come out squashed when you pick the size after loading your model.
 
 ### The booth is easier to use
