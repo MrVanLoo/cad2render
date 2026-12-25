@@ -93,22 +93,36 @@ jobs:
         run: pnpm -C booth build:single
 
   booth-e2e:
-    name: Booth e2e (${{ matrix.project }}, shard ${{ matrix.shard }})
+    name: Booth e2e (${{ matrix.project }}, ${{ matrix.part }})
     needs: changes
     if: needs.changes.outputs.booth == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # Chromium on CI has no GPU (SwiftShader), so its projects take about 20 minutes each and
-        # are split in two with Playwright's --shard. WebKit takes about 2 minutes and runs whole.
+        # Chromium on CI has no GPU (SwiftShader), so its projects take about 20 minutes each and are
+        # split by test file first. Playwright's --shard alone counts the tests that skip on CI, which
+        # left one job with most of the work. "everything else" also catches new test files. WebKit takes
+        # about 2 minutes and runs whole. The repo is public, so more jobs cost nothing.
         include:
-          - { project: dist, browser: chromium, shard: 1/2 }
-          - { project: dist, browser: chromium, shard: 2/2 }
-          - { project: single, browser: chromium, shard: 1/2 }
-          - { project: single, browser: chromium, shard: 2/2 }
-          - { project: webkit-dist, browser: webkit, shard: 1/1 }
-          - { project: webkit-single, browser: webkit, shard: 1/1 }
+          - { project: dist, browser: chromium, part: a11y 1/2, args: "--grep 'a11y[.]spec' --shard 1/2" }
+          - { project: dist, browser: chromium, part: a11y 2/2, args: "--grep 'a11y[.]spec' --shard 2/2" }
+          - { project: dist, browser: chromium, part: features 1/2, args: "--grep 'features[.]spec' --shard 1/2" }
+          - { project: dist, browser: chromium, part: features 2/2, args: "--grep 'features[.]spec' --shard 2/2" }
+          - { project: dist, browser: chromium, part: smoke 1/3, args: "--grep 'smoke[.]spec' --shard 1/3" }
+          - { project: dist, browser: chromium, part: smoke 2/3, args: "--grep 'smoke[.]spec' --shard 2/3" }
+          - { project: dist, browser: chromium, part: smoke 3/3, args: "--grep 'smoke[.]spec' --shard 3/3" }
+          - { project: dist, browser: chromium, part: everything else, args: "--grep-invert '(a11y|features|smoke)[.]spec'" }
+          - { project: single, browser: chromium, part: a11y 1/2, args: "--grep 'a11y[.]spec' --shard 1/2" }
+          - { project: single, browser: chromium, part: a11y 2/2, args: "--grep 'a11y[.]spec' --shard 2/2" }
+          - { project: single, browser: chromium, part: features 1/2, args: "--grep 'features[.]spec' --shard 1/2" }
+          - { project: single, browser: chromium, part: features 2/2, args: "--grep 'features[.]spec' --shard 2/2" }
+          - { project: single, browser: chromium, part: smoke 1/3, args: "--grep 'smoke[.]spec' --shard 1/3" }
+          - { project: single, browser: chromium, part: smoke 2/3, args: "--grep 'smoke[.]spec' --shard 2/3" }
+          - { project: single, browser: chromium, part: smoke 3/3, args: "--grep 'smoke[.]spec' --shard 3/3" }
+          - { project: single, browser: chromium, part: everything else, args: "--grep-invert '(a11y|features|smoke)[.]spec'" }
+          - { project: webkit-dist, browser: webkit, part: all, args: "" }
+          - { project: webkit-single, browser: webkit, part: all, args: "" }
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -128,8 +142,8 @@ jobs:
       - run: uv python install 3.12
       - run: uv sync --locked --project render-queue
       # Playwright's webServer builds dist/ and dist-single/ before the tests start.
-      - name: Playwright smoke and acceptance tests (${{ matrix.project }}, shard ${{ matrix.shard }})
-        run: pnpm -C booth test:e2e --project ${{ matrix.project }} --shard ${{ matrix.shard }}
+      - name: Playwright smoke and acceptance tests (${{ matrix.project }}, ${{ matrix.part }})
+        run: pnpm -C booth test:e2e ${{ matrix.args }} --project ${{ matrix.project }}
         env:
           CI: "1"
       - if: failure()
