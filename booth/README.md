@@ -26,16 +26,22 @@ node --experimental-strip-types booth/scripts/ultrahdr-report.ts   # Ultra HDR s
 scripts/release-booth.sh     # on the M5: release zip with HDRIs and wood, written to out/
 ```
 
-Releases: `scripts/release-booth.sh` builds the official zip (`dist/` plus `booth.html`) with the
-assets embedded, checks the 15 MB limit and `connect-src 'none'`, and writes
-`out/render-booth-<version>.zip` for Bill to upload to billvanloo.com by hand. Pushing a
-`booth-v<version>` tag runs `.github/workflows/release.yml`, which attaches an asset-less fallback
-zip (`render-booth-<version>-no-assets.zip`) to a GitHub Release, since CI has no assets-cache.
+Publishing is automatic. When a merge to `main` changes the booth, `.github/workflows/publish-booth.yml`
+builds it with the HDRIs and wood textures, tests it in WebKit, and publishes it to Cloudflare Pages.
+A pull request gets the same build and tests, and publishes nothing. The build runs on a GitHub Mac,
+because `scripts/release-booth.sh` shrinks the textures with macOS `sips`. Publishing needs two
+repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
+([how to make them](https://github.com/FRC1076/cad2ascope/blob/main/docs/maintainers/cloudflare-secrets.md)).
 
-The student booth lives at https://billvanloo.com/util/renderkit/booth/. Upload the contents of
-`dist/` there (`index.html` and `assets/`), not `booth.html`. Keep the folder's `.htaccess`, which
-holds `Header set Cache-Control "no-transform"`: without it Cloudflare injects its Web Analytics
-beacon into the page. The CSP blocks the beacon, but it still shows as a console error.
+`scripts/release-booth.sh` also works on any Mac. It checks the 15 MB limit and `connect-src 'none'`,
+and writes `out/render-booth-<version>.zip`, which holds `dist/` and the offline copy, `booth.html`.
+Pushing a `booth-v<version>` tag runs `.github/workflows/release.yml`, which attaches a zip without
+the pictures (`render-booth-<version>-no-assets.zip`) to a GitHub Release.
+
+The site needs the header `Cache-Control: no-transform`, which the workflow puts in `_headers`: without
+it Cloudflare can add its Web Analytics beacon to the page. The CSP blocks the beacon, but it still
+shows as a console error. The older copy at https://billvanloo.com/util/renderkit/booth/ is uploaded
+by hand, and gets that header from its `.htaccess`.
 
 `pnpm -C booth test:e2e` takes `BOOTH_E2E_SAMPLES=64` (samples for the transparent and depth-of-field
 renders, default 32) and `BOOTH_E2E_OUT=/dir` (copies the saved PNGs there). `e2e/env-compare.spec.ts`
