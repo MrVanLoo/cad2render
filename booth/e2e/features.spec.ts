@@ -44,6 +44,25 @@ async function load(page: Page, glb: Uint8Array, name: string, parts: number): P
 
 const samples = async (page: Page): Promise<number> => Number(await page.getByTestId('samples').getAttribute('data-samples'));
 
+/**
+ * The preview once it's finished with the current materials. A pick restarts the drawing a few frames later, and the
+ * sample count on the page updates on a timer, so on a slow machine the old count can still show 32. Waiting inside
+ * the page keeps pace with it, and the count is checked again after the screenshot.
+ */
+async function finishedPreview(page: Page, timeout: number): Promise<Buffer> {
+  let png: Buffer = Buffer.alloc(0);
+  await expect(async () => {
+    await page.evaluate(async () => {
+      for (let i = 0; i < 4; i++) await new Promise((done) => requestAnimationFrame(done));
+      await new Promise((done) => setTimeout(done, 500));
+    });
+    expect(await samples(page)).toBeGreaterThanOrEqual(32);
+    png = await page.getByTestId('canvas').screenshot();
+    expect(await samples(page)).toBeGreaterThanOrEqual(32);
+  }).toPass({ timeout });
+  return png;
+}
+
 /** Render at Draft to `want` samples, save, and return the PNG and its provenance. */
 async function renderAndSave(page: Page, want: number, file: string): Promise<{ png: DecodedPng; meta: Record<string, unknown> }> {
   await page.getByRole('button', { name: /^Draft/ }).click();
@@ -285,11 +304,7 @@ test('woods picked after the model is drawn match the same setup reopened', asyn
   const w = await open(page);
   test.skip((await page.getByTestId('renderer').getAttribute('data-renderer')) !== 'webgpu', 'needs WebGPU: pnpm test:e2e --project chrome-webgpu');
   const glb = await smokeModel();
-  const drawn = async (): Promise<Buffer> => {
-    await page.waitForTimeout(500); // the pick reaches the tracer, and the sample count starts over
-    await expect.poll(() => samples(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(32);
-    return page.getByTestId('canvas').screenshot();
-  };
+  const drawn = (): Promise<Buffer> => finishedPreview(page, 60_000);
   const pick = async (families: readonly string[]): Promise<void> => {
     for (const [i, f] of families.entries()) await page.getByTestId('part-row').nth(i).getByRole('combobox').first().selectOption(f);
   };
@@ -359,12 +374,8 @@ test('WebGL fallback: picked materials change the picture and match the same set
   test.setTimeout(600_000);
   const w = await open(page, '?renderer=webgl');
   await expect(page.getByTestId('renderer')).toHaveAttribute('data-renderer', 'webgl');
-  const drawn = async (): Promise<Buffer> => {
-    await page.waitForTimeout(500); // the pick reaches the tracer, and the sample count starts over
-    // Until the first sample lands the canvas shows a plain preview, which always had the right materials.
-    await expect.poll(() => samples(page), { timeout: 120_000 }).toBeGreaterThanOrEqual(32);
-    return page.getByTestId('canvas').screenshot();
-  };
+  // Until the first sample lands the canvas shows a plain preview, which always had the right materials.
+  const drawn = (): Promise<Buffer> => finishedPreview(page, 120_000);
   const pick = async (families: readonly string[]): Promise<void> => {
     for (const [i, f] of families.entries()) await page.getByTestId('part-row').nth(i).getByRole('combobox').first().selectOption(f);
   };

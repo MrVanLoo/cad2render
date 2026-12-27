@@ -72,10 +72,13 @@ jobs:
   # ci.yml tests the booth without the pictures. This tests the files that get published, in WebKit on Linux, as
   # ci.yml does. GitHub's Macs have a virtual GPU, where the WebGPU tests failed.
   test:
-    name: Test the full booth
+    name: Test the full booth (${{ matrix.part }} of 3)
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -105,7 +108,7 @@ jobs:
           name: booth-site
           path: booth/dist
       - name: Browser tests on the files that get published
-        run: pnpm -C booth test:e2e --project webkit-dist
+        run: pnpm -C booth test:e2e --project webkit-dist --shard ${{ matrix.part }}/3
         env:
           CI: "1"
           BOOTH_E2E_PREBUILT: "1"
