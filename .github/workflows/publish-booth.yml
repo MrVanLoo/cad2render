@@ -32,7 +32,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build and test the full booth
+    name: Build the full booth
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -45,18 +45,13 @@ jobs:
           node-version: 24
           cache: pnpm
           cache-dependency-path: booth/pnpm-lock.yaml
-      - uses: astral-sh/setup-uv@v10.4.0
-        with:
-          cache-dependency-glob: render-queue/uv.lock
-      - run: uv python install 3.12
-      - run: uv sync --locked --project render-queue
       - name: Cache the HDRIs and wood textures
         uses: actions/cache@v6
         with:
           path: assets-cache/booth
           key: booth-assets-${{ hashFiles('shared/assets/manifest.json') }}
       - name: Download what the cache doesn't have, and check every SHA-256
-        run: uv run --project render-queue python shared/assets/fetch_assets.py --consumer booth
+        run: python3 shared/assets/fetch_assets.py --consumer booth
       - name: Build the release zip
         run: scripts/release-booth.sh
       - name: Lay out the site
@@ -67,14 +62,6 @@ jobs:
           # Keeps Cloudflare from adding its analytics script to the page.
           printf '/*\n  Cache-Control: no-transform\n' > site/_headers
           find site -type f -exec shasum -a 256 {} +
-      # ci.yml tests the booth without the pictures. This tests it with them, in Safari's engine.
-      - run: pnpm -C booth exec playwright install webkit
-      - name: Browser tests on the full build
-        run: pnpm -C booth test:e2e --project webkit-dist
-        env:
-          CI: "1"
-      - name: The tested build is the one that gets published
-        run: diff -r --exclude=_headers booth/dist site
       - uses: actions/upload-artifact@v7
         with:
           name: booth-site
@@ -82,9 +69,50 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # ci.yml tests the booth without the pictures. This tests the files that get published, in WebKit on Linux, as
+  # ci.yml does. GitHub's Macs have a virtual GPU, where the WebGPU tests failed.
+  test:
+    name: Test the full booth
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: booth/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: booth/pnpm-lock.yaml
+      - name: Cache the HDRIs and wood textures
+        uses: actions/cache@v6
+        with:
+          path: assets-cache/booth
+          key: booth-assets-${{ hashFiles('shared/assets/manifest.json') }}
+      - name: Download what the cache doesn't have, and check every SHA-256
+        run: python3 shared/assets/fetch_assets.py --consumer booth
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          cache-dependency-glob: render-queue/uv.lock
+      - run: uv python install 3.12
+      - run: uv sync --locked --project render-queue
+      - run: pnpm -C booth install --frozen-lockfile
+      - run: pnpm -C booth exec playwright install --with-deps webkit
+      - uses: actions/download-artifact@v8
+        with:
+          name: booth-site
+          path: booth/dist
+      - name: Browser tests on the files that get published
+        run: pnpm -C booth test:e2e --project webkit-dist
+        env:
+          CI: "1"
+          BOOTH_E2E_PREBUILT: "1"
+
   publish:
     name: Publish to Cloudflare Pages
-    needs: build
+    needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -106,7 +134,7 @@ jobs:
           npx --yes wrangler@4 pages project create cad2render --production-branch main || true
           npx --yes wrangler@4 pages deploy site --project-name cad2render --branch main --commit-dirty=true | tee "$RUNNER_TEMP/deploy.log"
           url=$(grep -oE 'https://[a-z0-9.-]+[.]pages[.]dev' "$RUNNER_TEMP/deploy.log" | head -1)
-          for try in 1 2 3 4 5 6; do
+          for _ in 1 2 3 4 5 6; do
             if curl -fsS "$url/" | cmp - site/index.html; then echo "$url serves this build."; exit 0; fi
             sleep 10
           done
