@@ -1,6 +1,7 @@
 import { BoxGeometry, Color, DataTexture, Mesh, MeshPhysicalMaterial, PerspectiveCamera, Scene, type Material, type WebGLRenderer } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { WebGLBackend } from './backend';
+import { withoutNegativePow } from './shader-pow';
 
 /** Stands in for the GPU: every property and call works and does nothing. */
 vi.mock('three', async (original) => {
@@ -17,7 +18,7 @@ vi.mock('three', async (original) => {
 /** Where the library keeps what its shader reads: each vertex's material number, and the packed materials. */
 interface Internals {
   _generator: { geometry: { attributes: { materialIndex: { array: ArrayLike<number> } } }; bvh: unknown };
-  _pathTracer: { material: { materials: { image: { data: Float32Array } }; textures: { depth?: number } } };
+  _pathTracer: { material: { fragmentShader: string; materials: { image: { data: Float32Array } }; textures: { depth?: number } } };
 }
 const FLOATS_PER_MATERIAL = 47 * 4;
 const FLOATS_BEFORE_MAP = 3;
@@ -81,5 +82,14 @@ describe('the WebGL fallback', () => {
 
   it('does nothing before a model is set', () => {
     expect(() => setup([paint(0)]).backend.updateMaterials()).not.toThrow();
+  });
+
+  it('squares the index-of-refraction ratio without pow(), which is NaN for a negative number on some GPUs', () => {
+    const backend = new WebGLBackend({} as HTMLCanvasElement);
+    const shader = (backend as unknown as { tracer: Internals }).tracer._pathTracer.material.fragmentShader;
+    const f0 = /float iorRatioToF0\( float eta \) \{([^}]*)\}/.exec(shader)?.[1];
+    expect(f0).toContain('return r * r;');
+    expect(f0).not.toContain('pow');
+    expect(() => withoutNegativePow(shader)).toThrow(/isn't what the booth expects/); // as after a library update
   });
 });
