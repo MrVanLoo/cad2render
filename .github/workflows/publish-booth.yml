@@ -137,7 +137,8 @@ jobs:
           npx --yes wrangler@4 pages project create cad2render --production-branch main || true
           npx --yes wrangler@4 pages deploy site --project-name cad2render --branch main --commit-dirty=true | tee "$RUNNER_TEMP/deploy.log"
           url=$(grep -oE 'https://[a-z0-9.-]+[.]pages[.]dev' "$RUNNER_TEMP/deploy.log" | head -1)
-          for _ in 1 2 3 4 5 6; do
+          # A new project's address can take a few minutes to get its certificate.
+          for _ in $(seq 30); do
             if curl -fsS "$url/" | cmp - site/index.html; then echo "$url serves this build."; exit 0; fi
             sleep 10
           done
