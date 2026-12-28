@@ -268,7 +268,8 @@ request after load.
   count can lag a few frames, and a render may run a few samples past its target.
 - The transparent-background composite reads the tracer's linear image and a rasterized
   model/ground mask through the backend: synchronously on WebGL, asynchronously on WebGPU.
-- Anisotropy (brushed `al_machined`) is on under WebGPU and off under WebGL, which ignores it.
+- Anisotropy (brushed `al_machined`) is on under WebGPU and off under WebGL, which ignores it. WebGL gets a rougher
+  finish instead ("Materials" below).
   Clearcoat (anodized and painted metal) is on under both. `?anisotropy=` and `?clearcoat=0` or
   `1` override.
 
@@ -332,8 +333,13 @@ The fallback's preview brightness varies by a few percent from one page to the n
 - Anodized and painted metal get a clearcoat from the library's PBR values.
 - Acrylic and polycarbonate transmit; the tint becomes the attenuation color.
 - Light parts are emissive, with the per-level strength from the library.
-- Anisotropy gives `al_machined` its brushed look under WebGPU; the WebGL fallback ignores it
-  ("Renderer" above).
+- Anisotropy gives `al_machined` its brushed look under WebGPU. The WebGL fallback ignores it, so the metal was a
+  sharper mirror there, and too dark. With `?anisotropy=0`, WebGPU's picture is dark in the same way. The fallback
+  now uses one roughness, 0.50 instead of 0.3 (`evenRoughness()`). Measured on 2026-12-28 with a sphere, two rollers
+  and a block (Radeon R7, 0 to 255): in `studio_dark`, the block's front is 105 instead of 66, and WebGPU's is 110.
+  Over all five HDRI presets, the parts' mean brightness is 0 to 9 below WebGPU's, instead of 4 to 13. The fallback
+  has no brushed streaks. Brushing has a direction, so a flat face can still be lighter or darker than under
+  WebGPU.
 
 ## BVH builds
 

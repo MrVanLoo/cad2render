@@ -9,7 +9,8 @@ import { roughnessFactor, tintFactor, woodSet } from './wood';
 export interface MaterialFlags {
   /**
    * Brushed aluminum through anisotropy. three-gpu-pathtracer 0.0.28's WebGPU tracer honors it;
-   * the WebGL fallback ignores it (S8), so the app turns it on for WebGPU only.
+   * the WebGL fallback ignores it (S8), so the app turns it on for WebGPU only. Without it, brushed
+   * parts get evenRoughness().
    */
   readonly anisotropy: boolean;
   /** Clearcoat on anodized and painted metal. The WebGL fallback needs render/shader-pow.ts for it. */
@@ -62,6 +63,17 @@ const WHITE: Rgb = [255, 255, 255];
 const BLACK: Rgb = [0, 0, 0];
 
 /**
+ * One roughness for a brushed metal when the renderer can't blur more in one direction. Without it the metal is
+ * a sharper mirror than under WebGPU, and dark wherever it reflects a dark part of the scene. The WebGPU tracer
+ * blurs by `along` one way and by `across` the other (GltfCompliantMaterial.js); this is their mean.
+ */
+export function evenRoughness(roughness: number, anisotropy: number): number {
+  const across = roughness ** 2;
+  const along = across + (1 - across) * anisotropy ** 2;
+  return anisotropy > 0 ? Math.sqrt((across + along) / 2) : roughness;
+}
+
+/**
  * @param choice   the resolved (or overridden) family, tint, and level
  * @param partColor the part's own 8-bit sRGB color, used by partColor families and fallbacks
  */
@@ -80,7 +92,7 @@ export function materialSpec(choice: MaterialChoice, partColor: Rgb, flags: Mate
     // thick parts look darker than thin ones, as real tinted plastic does.
     color: transmissive ? WHITE : tintColor,
     metalness: pbr.metalness,
-    roughness: pbr.roughness,
+    roughness: flags.anisotropy ? pbr.roughness : evenRoughness(pbr.roughness, pbr.anisotropy),
     clearcoat: flags.clearcoat ? pbr.clearcoat : 0,
     clearcoatRoughness: flags.clearcoat ? pbr.clearcoatRoughness : 0,
     anisotropy: flags.anisotropy ? pbr.anisotropy : 0,

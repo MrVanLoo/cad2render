@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LIBRARY, PALETTE } from '../generated/materials';
 import { resolve, srgb8ToFactor } from '../resolver/resolve';
 import { choiceLabel, family, hexRgb, normalizeChoice, renderColor, rgbHex } from './library';
-import { ATTENUATION_DISTANCE_M, buildMaterial, flagsFor, materialSpec } from './physical';
+import { ATTENUATION_DISTANCE_M, buildMaterial, evenRoughness, flagsFor, materialSpec } from './physical';
 
 describe('materialSpec', () => {
   it('builds a spec for every family, tint, and level', () => {
@@ -11,7 +11,7 @@ describe('materialSpec', () => {
       const levels = fam.levels ? fam.levels.map((l) => l.id) : [null];
       for (const t of tints) {
         for (const l of levels) {
-          const spec = materialSpec({ family: fam.id, tint: t, level: l }, [10, 20, 30]);
+          const spec = materialSpec({ family: fam.id, tint: t, level: l }, [10, 20, 30], { anisotropy: true, clearcoat: true });
           expect(spec.metalness).toBe(fam.pbr.metalness);
           expect(spec.roughness).toBe(fam.pbr.roughness);
           expect(() => buildMaterial(spec)).not.toThrow();
@@ -75,6 +75,14 @@ describe('materialSpec', () => {
     const c = { family: 'al_machined', tint: 'natural', level: null };
     expect(materialSpec(c, [0, 0, 0]).anisotropy).toBe(0);
     expect(materialSpec(c, [0, 0, 0], { anisotropy: true, clearcoat: true }).anisotropy).toBe(family('al_machined')?.pbr.anisotropy);
+  });
+
+  it('brushed metal gets a rougher finish when the renderer has no anisotropy, and other metal does not change', () => {
+    const rough = (id: string, anisotropy: boolean): number => materialSpec({ family: id, tint: 'natural', level: null }, [0, 0, 0], { anisotropy, clearcoat: true }).roughness;
+    expect(rough('al_machined', true)).toBe(family('al_machined')?.pbr.roughness);
+    expect(rough('al_machined', false)).toBe(evenRoughness(0.3, 0.6));
+    expect(evenRoughness(0.3, 0.6)).toBeCloseTo(0.504, 3);
+    expect(rough('steel', false)).toBe(rough('steel', true));
   });
 
   it('clearcoat is on by default and off when flagged off', () => {
