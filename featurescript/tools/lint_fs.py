@@ -4,7 +4,8 @@
 FeatureScript only runs inside Onshape, so this catches typos before a paste session. It is no
 substitute for Onshape: it doesn't parse FeatureScript, type-check, or know the std library.
 
-Checks, per .fs file under featurescript/src and featurescript/dev:
+Checks, per .fs file under featurescript/src and featurescript/dev, and the built file in
+featurescript/release, which has to pass without the others:
 
   header     first line is `FeatureScript <V>;` and the std import uses version "<V>.0", where V is
              FS_STD_VERSION in shared/codegen/gen.py (docs/adr/0002 pins it). An evaluation lambda
@@ -275,6 +276,10 @@ def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     files = [Path(a).resolve() for a in args] if args else default_files()
     problems = lint(files)
+    if not args:
+        for built in sorted((FS_ROOT / "release").glob("*.fs")):
+            files.append(built)
+            problems += lint([built], context_files=[])
     for p in problems:
         print(p)
     if problems:

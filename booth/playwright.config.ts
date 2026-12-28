@@ -46,7 +46,8 @@ export default defineConfig({
     ...(process.env.CI ? [] : [{ name: 'chrome-webgpu', testMatch: bothEngines, use: { ...chromeWebGPU, baseURL: singleURL } }]),
   ],
   webServer: {
-    command: `pnpm build && pnpm build:single && pnpm preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+    // BOOTH_E2E_PREBUILT=1 tests the dist/ that is already there, so publish-booth.yml tests the files it publishes.
+    command: `${process.env.BOOTH_E2E_PREBUILT ? '' : 'pnpm build && pnpm build:single && '}pnpm preview --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: distURL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
