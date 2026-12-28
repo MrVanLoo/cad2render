@@ -8,6 +8,7 @@ Not online yet.
 
 - **Clear plastic is no longer black on computers without WebGPU.** It could come out solid black until you
   reloaded the page. You don't need to reload anymore.
+- **Machined aluminum is no longer too dark on computers without WebGPU.** It still has no brushed streaks there.
 
 ## 0.3.1
 
