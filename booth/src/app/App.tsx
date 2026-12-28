@@ -34,9 +34,9 @@ function rendererPrefFromUrl(): 'auto' | 'webgl' {
  * network blocks GitHub Pages for students; cad2ascope has another address, the other two don't.
  */
 const CAD2_TOOLS = [
-  { name: 'cad2ascope', url: 'https://cad2ascope.pages.dev' },
-  { name: 'cad2yaps', url: 'https://frc1076.github.io/cad2yaps/' },
-  { name: 'cad2mosim-mod', url: 'https://frc1076.github.io/cad2mosim-mod/' },
+  { name: 'cad2ascope', url: 'https://ascope.cad2tools.org' },
+  { name: 'cad2yaps', url: 'https://yaps.cad2tools.org' },
+  { name: 'cad2mosim-mod', url: 'https://mosim.cad2tools.org' },
 ] as const;
 
 const RENDERER_LABEL: Record<RendererKind, string> = { webgpu: 'WebGPU', webgl: 'WebGL' };
