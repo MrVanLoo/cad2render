@@ -2,6 +2,13 @@
 
 For students and teachers. The version is at the top of the booth, next to **Save setup**.
 
+## Next
+
+Not online yet.
+
+- **Clear plastic is no longer black on computers without WebGPU.** It could come out solid black until you
+  reloaded the page. You don't need to reload anymore.
+
 ## 0.3.1
 
 Everything in 0.3.0, plus one fix.

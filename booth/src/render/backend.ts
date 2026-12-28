@@ -13,9 +13,11 @@ import {
   type Material,
   type Object3D,
   type Scene,
+  type ShaderMaterial,
 } from 'three';
 import { WebGLPathTracer } from 'three-gpu-pathtracer';
 import { LOOK, lookToneMapping } from '../presets/presets';
+import { withoutNegativePow } from './shader-pow';
 
 export type RendererKind = 'webgpu' | 'webgl';
 
@@ -100,6 +102,9 @@ export class WebGLBackend implements TracerBackend {
     this.renderer.toneMappingExposure = 2 ** LOOK.exposureEv;
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.tracer = new WebGLPathTracer(this.renderer);
+    // Before the first frame compiles the shader. `_pathTracer` isn't part of the library's typed API.
+    const { material } = (this.tracer as unknown as { _pathTracer: { material: ShaderMaterial } })._pathTracer;
+    material.fragmentShader = withoutNegativePow(material.fragmentShader);
     this.tracer.tiles.set(2, 2);
     this.tracer.minSamples = 1;
     this.tracer.fadeDuration = 0;
