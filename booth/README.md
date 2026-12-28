@@ -289,9 +289,19 @@ itself now marks deprecated) and depends on GPU state, consistent with a read of
 memory. The fix here: the WebGL fallback renders without clearcoat (`MaterialFlags.clearcoat`).
 Anodized and painted metal lose their thin clear layer only in the fallback.
 
-Still open: **acrylic and polycarbonate** also render solid black on that first page, however they got
-there: picked, loaded, or in a reopened setup. Later pages render them correctly, and so does WebGPU.
-Checked again in Chrome on the M5 on 2026-12-23. A reload fixes the picture.
+**Cause and fix (2026-12-27).** Acrylic and polycarbonate went black on that first page too. Both come from one
+line in the library's shader, `iorRatioToF0()`: `pow( ( 1.0 - eta ) / ( 1.0 + eta ), 2.0 )`. The base is negative
+when light leaves a clear part, and for every clearcoat. GLSL leaves `pow()` of a negative number undefined, and on
+a GPU without fast math it is NaN, which keeps a pixel black. `src/render/shader-pow.ts` squares the number
+without `pow()`, and throws if a library update changes that line.
+
+From reading ANGLE's source (Chrome's WebGL), not from a test on a Mac: on macOS it turns fast math off for a new
+shader that uses `isnan()`, and forgets that when it loads the shader from its cache. That fits a black first page
+that a reload fixes.
+
+`pnpm test:e2e -g "strict math"` gives any GPU the strict `pow()` and compares the pictures. Without the fix, clear
+and clearcoated parts are black there. Clearcoat stays off in the fallback until `?renderer=webgl&clearcoat=1`
+has been checked on a first page on a Mac.
 
 ### WebGL fallback: picked materials
 

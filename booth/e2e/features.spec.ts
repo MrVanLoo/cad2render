@@ -424,6 +424,50 @@ test('WebGL fallback: picked materials change the picture and match the same set
   expect(w.pageErrors).toEqual([]);
 });
 
+/**
+ * Runs in the page: makes pow() of a negative number NaN in the path tracer's shader, as a Mac does on the
+ * first page after Chrome starts (src/render/shader-pow.ts). GLSL allows it; most GPUs hide it.
+ */
+function strictPow(): void {
+  const gl = WebGL2RenderingContext.prototype;
+  const original = gl.shaderSource;
+  gl.shaderSource = function (shader: WebGLShader, source: string): void {
+    const at = source.indexOf('#define RAY_OFFSET');
+    if (at >= 0) {
+      const nan = 'uintBitsToFloat( 0x7fc00000u )';
+      const one = `float strictPow( float x, float y ) { return x < 0.0 ? ${nan} : pow( x, y ); }\n`;
+      const vectors = [2, 3, 4].map((n) => `vec${n} strictPow( vec${n} x, vec${n} y ) { vec${n} r; for ( int i = 0; i < ${n}; i ++ ) r[ i ] = strictPow( x[ i ], y[ i ] ); return r; }\n`);
+      source = source.slice(0, at) + one + vectors.join('') + source.slice(at).replace(/\bpow\s*\(/g, 'strictPow(');
+      document.documentElement.dataset.strictPow = 'on';
+    }
+    original.call(this, shader, source);
+  };
+}
+
+test('WebGL fallback: clear plastic and clearcoat are not black on a GPU with strict math', async ({ page }) => {
+  skipInCiChromium();
+  test.setTimeout(300_000);
+  const glb = await makeBoxesGlb([
+    { name: 'Clear', rgb: paletteRgb('acrylic.clear'), alpha: 0.5, center: [-0.07, 0, 0.03], size: [0.05, 0.05, 0.06] },
+    { name: 'Sheet', rgb: paletteRgb('polycarb.clear'), alpha: 0.5, center: [0, 0, 0.03], size: [0.05, 0.05, 0.06] },
+    { name: 'Coated', rgb: paletteRgb('al_anodized.red'), center: [0.07, 0, 0.03], size: [0.05, 0.05, 0.06] },
+  ]);
+  const drawn = async (): Promise<Buffer> => {
+    const w = await open(page, '?renderer=webgl&clearcoat=1');
+    await load(page, glb, 'm.glb', 3);
+    await expect.poll(() => samples(page), { timeout: 120_000 }).toBeGreaterThanOrEqual(32);
+    expect(w.pageErrors).toEqual([]);
+    return page.getByTestId('canvas').screenshot();
+  };
+  const usual = await drawn();
+  await page.addInitScript(strictPow);
+  const strict = await drawn();
+  await expect(page.locator('html')).toHaveAttribute('data-strict-pow', 'on');
+  const moved = movedBlocks(usual, strict);
+  test.info().annotations.push({ type: 'moved blocks', description: String(moved) });
+  expect(moved).toBeLessThan(0.01);
+});
+
 test('lighting: fill light and key light reach the setup file and come back (ADR 0009)', async ({ page }) => {
   test.setTimeout(300_000);
   const w = await open(page);
