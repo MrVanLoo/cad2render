@@ -30,12 +30,10 @@ function rendererPrefFromUrl(): 'auto' | 'webgl' {
 }
 
 /**
- * The other cad2 tools. New tabs, so a click never loses the model and its overrides. The school
- * network blocks GitHub Pages for students; cad2ascope has another address, the other two don't.
+ * The other cad2 tools. New tabs, so a click never loses the model and its overrides.
  */
 const CAD2_TOOLS = [
   { name: 'cad2ascope', url: 'https://ascope.cad2tools.org' },
-  { name: 'cad2yaps', url: 'https://yaps.cad2tools.org' },
   { name: 'cad2mosim-mod', url: 'https://mosim.cad2tools.org' },
 ] as const;
 
