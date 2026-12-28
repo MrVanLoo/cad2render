@@ -53,6 +53,19 @@ async function open(page: Page): Promise<void> {
   await page.waitForLoadState('load');
 }
 
+test('the tab icon is part of the page and draws', async ({ page }) => {
+  await open(page);
+  const href = await page.locator('link[rel="icon"]').getAttribute('href');
+  expect(href).toMatch(/^data:image\/svg\+xml,/);
+  const width = await page.evaluate(async (src) => {
+    const icon = new Image();
+    icon.src = src;
+    await icon.decode();
+    return icon.naturalWidth;
+  }, href ?? '');
+  expect(width).toBeGreaterThan(0);
+});
+
 test('opens in dark on a computer set to light, and remembers a switch to light', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await open(page);
