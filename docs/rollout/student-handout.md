@@ -16,8 +16,16 @@ You need a school MacBook with **Chrome**. Plug it in: rendering works the compu
 Render Material tells the renderer what each part is made of, like anodized aluminum, birch
 plywood, or clear acrylic.
 
-> TODO (spike S10): how to add the Render Kit features to your toolbar. Mr. Van Loo will show
-> you the first time.
+**The first time only,** add the features to your toolbar:
+
+> LINK COMING: Mr. Van Loo will give you the link to the **cad2render features** document.
+
+1. Copy the link.
+2. In your Part Studio, click the **Add Feature** icon on the toolbar.
+3. Paste the link into the search box, then click the document's name.
+4. Click **Render Material** and **Render Check**, then close the box with the X.
+
+**Then tag your parts:**
 
 1. In your Part Studio, click **Render Material** in the toolbar.
 2. **Parts:** click every part that gets this material. You can pick many at once.

@@ -9,6 +9,7 @@ Onshape, so everything here is a draft until Bill pastes it into a Feature Studi
 | `src/RenderMaterial.fs` | **Render Material** feature, plus `applyRenderMaterial`, which the dev fixtures call |
 | `src/RenderCheck.fs` | **Render Check** feature, plus `runRenderCheck`, which Render Request also runs |
 | `src/RenderRequest.fs` | **Render Request** feature: render settings stored with `setVariable` |
+| `release/cad2render-features.fs` | **Built** by `tools/bundle_fs.py`: the library, Render Material and Render Check in one file, for other teams. Never edit by hand |
 | `dev/CalibrationScene.fs` | **RK Calibration Scene**, a dev-only fixture builder (RK-02) |
 | `dev/SwatchBoard.fs` | **RK Swatch Board**, a dev-only fixture builder (RK-02 full sampler) |
 | `dev/S5Probe.fs` | Spike S5's evaluation lambda. Never pasted: `spikes/s5/run_s5.py` POSTs it through `OnshapeClient` (`docs/spikes/S5.md`). Starts with `// rk-eval-lambda`, so the lint expects no header or imports |
@@ -88,6 +89,19 @@ then paste the regenerated file over the old one and update the downstream impor
 5. Save a version, `fixture-v1` (or the next number), and export the GLBs as the plan's S1 section says.
 6. Regenerate the swatch board after every library change: update the library Feature Studio, update the
    imports, and the Part Studio rebuilds.
+
+## The file for other teams
+
+`release/cad2render-features.fs` joins the library, Render Material and Render Check, so there's nothing to
+connect in Onshape. Render Request isn't in it, because it only works with the class render queue. After any
+change to those three sources, or to `materials.json`, rebuild it:
+
+```
+uv run --project render-queue python featurescript/tools/bundle_fs.py
+```
+
+A test fails if you forget. When the features change after a release, also raise `VERSION` in that script. How
+to put a version online: [docs/handoff/onshape-features-release.md](../docs/handoff/onshape-features-release.md).
 
 ## Test checklist
 
