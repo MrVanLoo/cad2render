@@ -333,7 +333,7 @@ Nobody can run FeatureScript outside Onshape, so the workflow is:
 1. Claude Code writes `featurescript/src/*.fs`, importing the generated `RenderKitMaterials.fs`.
 2. Bill pastes the source into the Feature Studio of a dev document, "Render Kit (dev)", and tests it on the fixture documents.
 3. Bill reports errors back, or Claude Code reads them directly through Onshape's [FeatureScript MCP Server](https://www.onshape.com/en/blog/ai-artificial-intelligence-cloud-native-cad-pdm-platform). Every call that server makes [counts toward Bill's personal 2,500](https://techdrawai.com/blog/connect-claude-to-onshape), so the agent rules in `CLAUDE.md` cap it.
-4. A release is a named version, such as `v1.0.0`, in a separate release document, "Render Kit", shared with each class. Students pick up a new release with the custom feature's update action.
+4. A release is a named version, such as `v1.0.0`, in a separate public document, "cad2render features", with Render Material and Render Check only (`docs/handoff/onshape-features-release.md`). Students pick up a new release with the custom feature's update action.
 
 `tools/sync.py` can push source through the Feature Studio API at about 2 calls per push. Manual paste stays the default because of the budget.
 
