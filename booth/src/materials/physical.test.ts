@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LIBRARY, PALETTE } from '../generated/materials';
 import { resolve, srgb8ToFactor } from '../resolver/resolve';
 import { choiceLabel, family, hexRgb, normalizeChoice, renderColor, rgbHex } from './library';
-import { ATTENUATION_DISTANCE_M, buildMaterial, materialSpec } from './physical';
+import { ATTENUATION_DISTANCE_M, buildMaterial, flagsFor, materialSpec } from './physical';
 
 describe('materialSpec', () => {
   it('builds a spec for every family, tint, and level', () => {
@@ -77,12 +77,18 @@ describe('materialSpec', () => {
     expect(materialSpec(c, [0, 0, 0], { anisotropy: true, clearcoat: true }).anisotropy).toBe(family('al_machined')?.pbr.anisotropy);
   });
 
-  it('clearcoat is on by default and off when flagged off (the WebGL fallback)', () => {
+  it('clearcoat is on by default and off when flagged off', () => {
     const c = { family: 'al_anodized', tint: 'red', level: null };
     expect(materialSpec(c, [0, 0, 0]).clearcoat).toBe(family('al_anodized')?.pbr.clearcoat);
     expect(materialSpec(c, [0, 0, 0]).clearcoat).toBeGreaterThan(0);
     const off = materialSpec(c, [0, 0, 0], { anisotropy: false, clearcoat: false });
     expect([off.clearcoat, off.clearcoatRoughness]).toEqual([0, 0]);
+  });
+
+  it('both renderers get clearcoat, only WebGPU gets anisotropy, and the address overrides', () => {
+    expect(flagsFor('webgpu', '')).toEqual({ anisotropy: true, clearcoat: true });
+    expect(flagsFor('webgl', '?renderer=webgl')).toEqual({ anisotropy: false, clearcoat: true });
+    expect(flagsFor('webgl', '?anisotropy=1&clearcoat=0')).toEqual({ anisotropy: true, clearcoat: false });
   });
 
   it('partColor families and fallbacks use the part color', () => {

@@ -464,7 +464,7 @@ test('WebGL fallback: clear plastic and clearcoat are not black on a GPU with st
     { name: 'Coated', rgb: paletteRgb('al_anodized.red'), center: [0.07, 0, 0.03], size: [0.05, 0.05, 0.06] },
   ]);
   const drawn = async (): Promise<Buffer> => {
-    const w = await open(page, '?renderer=webgl&clearcoat=1');
+    const w = await open(page, '?renderer=webgl');
     await load(page, glb, 'm.glb', 3);
     await expect.poll(() => samples(page), { timeout: 120_000 }).toBeGreaterThanOrEqual(32);
     expect(w.pageErrors).toEqual([]);
