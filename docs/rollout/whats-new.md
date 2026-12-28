@@ -8,6 +8,7 @@ Not online yet.
 
 - **Clear plastic is no longer black on computers without WebGPU.** It could come out solid black until you
   reloaded the page. You don't need to reload anymore.
+- **Anodized and painted metal have their clear coat back on computers without WebGPU.** They were a little duller there.
 
 ## 0.3.1
 

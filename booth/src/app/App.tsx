@@ -4,7 +4,7 @@ import type { CameraParams } from '../framing/framing';
 import { orbit } from '../framing/framing';
 import { F_STOPS, depthOfFieldM, isClick, pointerToNdc } from '../framing/focus';
 import { hexRgb, rgbHex, type MaterialChoice } from '../materials/library';
-import { DEFAULT_FLAGS, materialSpec, type MaterialFlags, type MaterialSpec } from '../materials/physical';
+import { flagsFor, materialSpec, type MaterialFlags, type MaterialSpec } from '../materials/physical';
 import { loadGlb, type LoadedModel } from '../model/load';
 import { TRIANGLE_WARNING, effectiveChoice, type Overrides, type PartInfo } from '../model/parts';
 import { ENVIRONMENTS, LIGHTING, OUTPUTS, QUALITIES, VIEWS, output as outputPreset, quality as qualityPreset } from '../presets/presets';
@@ -23,18 +23,6 @@ import { TabList, TabPanel, type TabName } from './Tabs';
 import { savedTheme, saveTheme, type Theme } from './theme';
 
 const BOOTH_VERSION = __BOOTH_VERSION__;
-
-/**
- * Material flags for the renderer in use. Anisotropy (brushed aluminum) is on with WebGPU, which
- * honors it, and off with WebGL, which ignores it (S8, ADR 0007). Clearcoat is off with WebGL,
- * whose tracer renders clearcoat parts black on a cold start. ?anisotropy= and ?clearcoat=0 or 1
- * override.
- */
-function flagsFor(renderer: RendererKind | null): MaterialFlags {
-  const q = new URLSearchParams(location.search);
-  const flag = (name: string, dflt: boolean): boolean => (q.get(name) === '1' ? true : q.get(name) === '0' ? false : dflt);
-  return { ...DEFAULT_FLAGS, anisotropy: flag('anisotropy', renderer === 'webgpu'), clearcoat: flag('clearcoat', renderer !== 'webgl') };
-}
 
 /** ?renderer=webgl forces the WebGL fallback (for testing it on a WebGPU machine). */
 function rendererPrefFromUrl(): 'auto' | 'webgl' {
@@ -92,7 +80,7 @@ export function App(): JSX.Element {
   const [rendererNote, setRendererNote] = useState<string | null>(null);
   // Bumped when a Booth is ready, so the effects below push the current state into it.
   const [boothReady, setBoothReady] = useState(0);
-  const flags = useMemo(() => flagsFor(rendererKind), [rendererKind]);
+  const flags = useMemo(() => flagsFor(rendererKind, location.search), [rendererKind]);
 
   const [model, setModel] = useState<LoadedModel | null>(null);
   // The loaded GLB's file name, so a saved setup file is named after it (setupFileName).
