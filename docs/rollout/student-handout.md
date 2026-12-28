@@ -54,8 +54,7 @@ If the booth says your model has more than 2 million triangles, export again at 
 
 ## 3. Render in the Render Booth
 
-Open the booth at **https://billvanloo.com/util/renderkit/booth/**. (GitHub Pages is blocked at school, so
-use this link, not a github.io one.) The booth runs on your laptop. Your files never leave it.
+Open the booth at **https://render.cad2tools.org**. It runs on your laptop. Your files never leave it.
 
 The picture is on the left, with **Render** under it. Everything else is in the tabs on the right:
 **Render**, **Camera**, **Scene**, **Lighting** and **Parts**. The booth opens in dark. To change that,

@@ -60,11 +60,10 @@ test('opens in dark on a computer set to light, and remembers a switch to light'
   expect(await pageColor(page)).toBe(DARK);
   await expect(group.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
   await expectReadableWhenOff(page, 'dark');
-  // cad2ascope's address is the one the school network lets students open.
   for (const [name, url] of [
-    ['cad2ascope', 'https://cad2ascope.pages.dev'],
-    ['cad2yaps', 'https://frc1076.github.io/cad2yaps/'],
-    ['cad2mosim-mod', 'https://frc1076.github.io/cad2mosim-mod/'],
+    ['cad2ascope', 'https://ascope.cad2tools.org'],
+    ['cad2yaps', 'https://yaps.cad2tools.org'],
+    ['cad2mosim-mod', 'https://mosim.cad2tools.org'],
   ] as const) {
     await expect(page.locator('header nav').getByRole('link', { name })).toHaveAttribute('href', url);
   }
