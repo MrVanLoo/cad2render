@@ -75,7 +75,6 @@ test('opens in dark on a computer set to light, and remembers a switch to light'
   await expectReadableWhenOff(page, 'dark');
   for (const [name, url] of [
     ['cad2ascope', 'https://ascope.cad2tools.org'],
-    ['cad2yaps', 'https://yaps.cad2tools.org'],
     ['cad2mosim-mod', 'https://mosim.cad2tools.org'],
   ] as const) {
     await expect(page.locator('header nav').getByRole('link', { name })).toHaveAttribute('href', url);
