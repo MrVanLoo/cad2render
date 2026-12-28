@@ -264,8 +264,8 @@ request after load.
   model/ground mask through the backend: synchronously on WebGL, asynchronously on WebGPU.
 - Anisotropy (brushed `al_machined`) is on under WebGPU and off under WebGL, which ignores it. WebGL gets a rougher
   finish instead ("Materials" below).
-  Clearcoat (anodized and painted metal) is on under WebGPU and **off under WebGL** (below).
-  `?anisotropy=` and `?clearcoat=0` or `1` override.
+  Clearcoat (anodized and painted metal) is on under both. `?anisotropy=` and `?clearcoat=0` or
+  `1` override.
 
 ### WebGL fallback: black parts on a cold start (2026-11-28)
 
@@ -287,8 +287,7 @@ Bisecting the booth's `MeshPhysicalMaterial` found the trigger: **clearcoat > 0*
 cold page; every other property (anisotropy, transmission, attenuation, sheen, emission, wood) is
 fine. The defect is inside three-gpu-pathtracer 0.0.28's `WebGLPathTracer` (which the library
 itself now marks deprecated) and depends on GPU state, consistent with a read of uninitialized GPU
-memory. The fix here: the WebGL fallback renders without clearcoat (`MaterialFlags.clearcoat`).
-Anodized and painted metal lose their thin clear layer only in the fallback.
+memory. Until the fix below, the WebGL fallback rendered without clearcoat.
 
 **Cause and fix (2026-12-27).** Acrylic and polycarbonate went black on that first page too. Both come from one
 line in the library's shader, `iorRatioToF0()`: `pow( ( 1.0 - eta ) / ( 1.0 + eta ), 2.0 )`. The base is negative
@@ -301,8 +300,8 @@ shader that uses `isnan()`, and forgets that when it loads the shader from its c
 that a reload fixes.
 
 `pnpm test:e2e -g "strict math"` gives any GPU the strict `pow()` and compares the pictures. Without the fix, clear
-and clearcoated parts are black there. Clearcoat stays off in the fallback until `?renderer=webgl&clearcoat=1`
-has been checked on a first page on a Mac.
+and clearcoated parts are black there. Clearcoat came back to the fallback after its first page after a Chrome
+start came out right on the M5, 3 of 3 (2026-12-27).
 
 ### WebGL fallback: picked materials
 

@@ -13,15 +13,18 @@ export interface MaterialFlags {
    * parts get evenRoughness().
    */
   readonly anisotropy: boolean;
-  /**
-   * Clearcoat on anodized and painted metal. The WebGL fallback renders clearcoat parts solid
-   * black on the first booth page after Chrome starts (three-gpu-pathtracer 0.0.28's deprecated
-   * WebGLPathTracer; booth/README.md, "Renderer"), so the app turns it off under WebGL.
-   */
+  /** Clearcoat on anodized and painted metal. The WebGL fallback needs render/shader-pow.ts for it. */
   readonly clearcoat: boolean;
 }
 
 export const DEFAULT_FLAGS: MaterialFlags = { anisotropy: false, clearcoat: true };
+
+/** Flags for the renderer in use. ?anisotropy= and ?clearcoat=0 or 1 in the page's address override. */
+export function flagsFor(renderer: 'webgpu' | 'webgl' | null, search: string): MaterialFlags {
+  const q = new URLSearchParams(search);
+  const flag = (name: string, dflt: boolean): boolean => (q.get(name) === '1' ? true : q.get(name) === '0' ? false : dflt);
+  return { anisotropy: flag('anisotropy', renderer === 'webgpu'), clearcoat: flag('clearcoat', DEFAULT_FLAGS.clearcoat) };
+}
 
 /**
  * Light absorption distance for transmission families, in model units (meters after the
