@@ -2,7 +2,8 @@
 
 Static web app that path traces Onshape GLBs on the student's own GPU (docs/plan.md, Component B).
 It makes no network requests after the page loads, and the browser enforces that with a CSP
-`connect-src 'none'`.
+`connect-src 'none'`. The one exception is the build at https://render.cad2tools.org, which counts how
+it gets used ("Counting" below).
 
 Stack: Vite 8, strict TypeScript, Preact, three.js 0.187.0 (the version three-gpu-pathtracer
 0.0.28 declares as its floor), three-gpu-pathtracer's `WebGPUPathTracer`, with its
@@ -19,6 +20,7 @@ pnpm -C booth test           # Vitest: resolver vectors, framing, materials, PNG
 pnpm -C booth typecheck
 pnpm -C booth build          # dist/, strict CSP, deploys to GitHub Pages or billvanloo.com
 pnpm -C booth build:single   # dist-single/booth.html, everything inline, checked under 15 MB
+pnpm -C booth build:hosted   # dist-hosted/, for render.cad2tools.org only: the same booth, plus the counting
 pnpm -C booth check-size     # just the size and inline check
 pnpm -C booth exec playwright install chromium webkit   # once
 pnpm -C booth test:e2e       # Playwright smoke and feature tests: both builds, Chromium and WebKit
@@ -27,7 +29,8 @@ scripts/release-booth.sh     # on the M5: release zip with HDRIs and wood, writt
 ```
 
 Publishing is automatic. When a merge to `main` changes the booth, `.github/workflows/publish-booth.yml`
-builds it with the HDRIs and wood textures, tests it in WebKit, and publishes it to Cloudflare Pages.
+builds it with the HDRIs and wood textures, tests it in WebKit, and publishes it to Cloudflare Pages
+(the project `cad2render`, at https://render.cad2tools.org).
 A pull request gets the same build and tests, and publishes nothing. The build runs on a GitHub Mac,
 because `scripts/release-booth.sh` shrinks the textures with macOS `sips`. Publishing needs two
 repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
@@ -47,6 +50,25 @@ by hand, and gets that header from its `.htaccess`.
 renders, default 32) and `BOOTH_E2E_OUT=/dir` (copies the saved PNGs there). `e2e/env-compare.spec.ts`
 is opt-in; its header has the commands. `BOOTH_E2E_PORT=4391` moves the preview server off 4317, so
 two checkouts can run e2e at the same time.
+
+## Counting
+
+Only the build at https://render.cad2tools.org counts ([ADR 0011](../docs/adr/0011-counting-in-the-hosted-booth.md)).
+It sends fixed words, such as `render:finished`, to count.cad2tools.org, which adds 1 to a total for each.
+https://cad2tools.org/privacy lists all of them for visitors.
+
+| Build | Command | Can reach | Counting code |
+| --- | --- | --- | --- |
+| render.cad2tools.org | `build:hosted` | count.cad2tools.org only | yes, `src/count/hosted.tsx` |
+| Release zip, billvanloo.com, github.io (`dist/`) | `build` | nothing | none |
+| Offline `booth.html` | `build:single` | nothing | none |
+| `pnpm dev` | `dev` | the dev server | none |
+
+- `src/count/none.ts` is what the app imports. `vite.config.ts` swaps in `hosted.tsx` for the hosted build.
+- `scripts/check-counting.mjs` runs after every build, and fails if a build has the wrong policy or code.
+- The hosted build also checks its own address, so the same files anywhere else send nothing.
+- To count something new: add it to the privacy page and to `counter/src/allowed.js` in the cad2tools repo and
+  publish both, then add it to `src/count/counter.ts`.
 
 ## Development site (GitHub Pages)
 
@@ -124,7 +146,7 @@ tests, builds, Chromium and WebKit smoke tests)" passes only when all of them do
 | RK-02 loads, and every swatch resolves by palette match with no fallbacks | "RK-02 stand-in loads, and every swatch resolves by palette match with no fallbacks": every row's resolver step is "palette match", and each material is the swatch's own palette color | Yes |
 | RK-06 loads, and every part shows "fallback" with a working override | "RK-06 stand-in loads, and every part shows "fallback" with a working override": every step is "fallback" (transparent parts to the transparent family), a part override, Reset, and an "All this color" override | Yes; the override steps in WebKit only |
 | A saved `.renderbooth.json` reapplies overrides to a re-exported RK-04 after a dimension change | "a saved .renderbooth.json reapplies overrides to the re-exported RK-04 after a dimension change": overrides on RK-04, Save setup, then on a fresh page the setup plus the resized GLB; both overrides reapply and none is unmatched | WebKit only |
-| DevTools shows zero network requests after load, in both builds | "zero network requests after load ...": loads, overrides and saves with every stand-in while sampling; Playwright request and WebSocket listeners on the context, plus the page's own Resource Timing entries, must stay empty. Every other acceptance test checks the same | Yes; in Chromium, loading and sampling only |
+| DevTools shows zero network requests after load, in both builds (the hosted build: only to the counter, `e2e/counting.spec.ts`) | "zero network requests after load ...": loads, overrides and saves with every stand-in while sampling; Playwright request and WebSocket listeners on the context, plus the page's own Resource Timing entries, must stay empty. Every other acceptance test checks the same | Yes; in Chromium, loading and sampling only |
 
 Each runs in all four projects (both builds, Chromium and WebKit). None needs a full-size render,
 and locally every step runs everywhere. On CI, Chromium draws WebGL in software (SwiftShader) and

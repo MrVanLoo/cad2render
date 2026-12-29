@@ -77,6 +77,9 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; pad
 header nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 header nav [aria-current] { font-weight: 600; }
 footer { padding: 7px 20px; border-top: 2px solid var(--ink); font-size: 13px; }
+footer p + p { margin-top: 4px; }
+/* A button inside a sentence, drawn as a link. */
+button.in-text { min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 
 /* The workspace. Small windows and zoomed-in pages stack the tabs under the picture and scroll;
    the one-screen layout is at the end. */

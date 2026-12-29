@@ -52,14 +52,18 @@ jobs:
           key: booth-assets-${{ hashFiles('shared/assets/manifest.json') }}
       - name: Download what the cache doesn't have, and check every SHA-256
         run: python3 shared/assets/fetch_assets.py --consumer booth
-      - name: Build the release zip
+      - name: Build the release zip, which counts nothing
         run: scripts/release-booth.sh
+      # The same booth, plus the counting (docs/adr/0011-counting-in-the-hosted-booth.md). Only this site gets it.
+      - name: Build the hosted booth, and check it against the one in the zip
+        run: |
+          pnpm -C booth build:hosted
+          node booth/scripts/check-counting.mjs hosted booth/dist-hosted booth/dist
       - name: Lay out the site
         run: |
           mkdir site
-          unzip -q out/render-booth-*.zip 'dist/*' -d "$RUNNER_TEMP/zip"
-          cp -R "$RUNNER_TEMP/zip/dist/." site/
-          # Keeps Cloudflare from adding its analytics script to the page.
+          cp -R booth/dist-hosted/. site/
+          # Keeps Cloudflare from adding its own visit counter to the page.
           printf '/*\n  Cache-Control: no-transform\n' > site/_headers
           find site -type f -exec shasum -a 256 {} +
       - uses: actions/upload-artifact@v7

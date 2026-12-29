@@ -7,8 +7,9 @@
   "packageManager": "pnpm@9.15.0",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "build:single": "tsc --noEmit && vite build --mode single && node scripts/check-size.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/check-counting.mjs none dist",
+    "build:single": "tsc --noEmit && vite build --mode single && node scripts/check-size.mjs && node scripts/check-counting.mjs none dist-single",
+    "build:hosted": "tsc --noEmit && vite build --mode hosted && node scripts/check-counting.mjs hosted dist-hosted",
     "check-size": "node scripts/check-size.mjs",
     "preview": "vite preview",
     "test": "vitest run",
