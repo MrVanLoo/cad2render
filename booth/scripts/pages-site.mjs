@@ -14,6 +14,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { problems } from './check-counting.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const booth = resolve(here, '..');
@@ -30,6 +31,13 @@ for (const p of [join(dist, 'index.html'), single]) {
     console.error(`pages-site: ${p} is missing. Run pnpm build and pnpm build:single first.`);
     process.exit(1);
   }
+}
+
+// This site must not count or send anything (docs/adr/0011-counting-in-the-hosted-booth.md).
+const found = [dist, single].flatMap((p) => problems('none', p));
+if (found.length > 0) {
+  console.error(found.map((f) => `pages-site: ${f}`).join('\n'));
+  process.exit(1);
 }
 
 rmSync(out, { recursive: true, force: true });

@@ -23,7 +23,9 @@ before changing anything architectural. Fixture build drawings are in docs/fixtu
   under the service name "renderkit-onshape".
 - HDRIs and textures come from shared/assets/manifest.json through fetch_assets.py. Never
   commit them. CC0 licenses only unless Bill approves another.
-- The booth makes zero network requests after the page loads. No analytics, no runtime CDNs.
+- The booth makes zero network requests after the page loads. No analytics, no runtime CDNs. One exception
+  (ADR 0011): the build at render.cad2tools.org sends fixed words to our own counter, and nothing else. Before it
+  counts anything new, https://cad2tools.org/privacy has to list it.
 - GitHub Pages is for development only, because the school blocks it for students. The
   student-facing booth is served from billvanloo.com.
 - Students use Chrome on M4 MacBook Airs. Booth work isn't done until it passes in Chrome. Safari is

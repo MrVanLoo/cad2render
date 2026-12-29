@@ -81,6 +81,8 @@ const STRICT = {
   'form-action': ["'none'"],
 };
 type Policy = Record<string, string[]>;
+/** The build at render.cad2tools.org may also reach the counter, and nothing else (ADR 0011). */
+const HOSTED: Policy = { ...STRICT, 'connect-src': ['https://count.cad2tools.org'] };
 
 const policyText = (p: Policy): string =>
   Object.entries(p)
@@ -88,13 +90,22 @@ const policyText = (p: Policy): string =>
     .join('; ');
 const cspMeta = (p: Policy): string => `<meta http-equiv="Content-Security-Policy" content="${policyText(p)}" />`;
 
-function csp(mode: 'dev' | 'build' | 'single'): Plugin {
+/** Puts the counting code (src/count/hosted.tsx) in the hosted build. Every other build keeps src/count/none.ts. */
+function countingCode(): Plugin {
+  return {
+    name: 'renderkit-counting',
+    enforce: 'pre',
+    resolveId: (id) => (id.endsWith('/count/none') ? join(here, 'src/count/hosted.tsx') : null),
+  };
+}
+
+function csp(mode: 'dev' | 'build' | 'single' | 'hosted'): Plugin {
   return {
     name: 'renderkit-csp',
     transformIndexHtml: {
       order: 'pre',
       handler(html) {
-        let policy: Policy = STRICT;
+        let policy: Policy = mode === 'hosted' ? HOSTED : STRICT;
         // BOOTH_DEV_STRICT_CSP=1 keeps the build policy in dev, to see what it breaks.
         if (mode === 'dev' && process.env.BOOTH_DEV_STRICT_CSP !== '1') {
           policy = {
@@ -138,14 +149,17 @@ function singleFinish(outDir: string): Plugin {
 
 export default defineConfig(({ command, mode }) => {
   const single = mode === 'single';
-  const outDir = single ? 'dist-single' : 'dist';
+  // Only `vite build --mode hosted` counts. The dev server never does.
+  const hosted = mode === 'hosted' && command === 'build';
+  const outDir = single ? 'dist-single' : hosted ? 'dist-hosted' : 'dist';
   return {
     base: './',
     define: { __BOOTH_VERSION__: JSON.stringify(pkg.version) },
     plugins: [
       boothAssets(),
       boothWood(repo), // wood maps from the texture zips (shared/materials/WOOD.md)
-      csp(command === 'serve' ? 'dev' : single ? 'single' : 'build'),
+      csp(command === 'serve' ? 'dev' : single ? 'single' : hosted ? 'hosted' : 'build'),
+      ...(hosted ? [countingCode()] : []),
       ...(single ? [viteSingleFile(), singleFinish(join(here, outDir))] : []),
     ],
     server: { fs: { allow: [repo] } },

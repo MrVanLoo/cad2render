@@ -35,7 +35,7 @@ import { keyLightWorldAzimuth, lightDirection } from '../scene/lighting';
 import { cachedEnvironment, loadEnvironment, neutralEnvironment, type LoadedEnvironment } from '../scene/environment';
 import { sweepDims, sweepProfile } from '../scene/sweep';
 import type { EnvironmentState } from '../setup/renderbooth';
-import { failureMessage, type BoothFailure } from './failure';
+import { failureMessage, isBig, type BoothFailure, type FailureKind } from './failure';
 import { compositeShadowCatcher, flattenOnWhite, isClearBackground, maskCoverage, unshadowedFloorLuminance, upwardIrradiance, type CompositeStats } from './transparent';
 
 const DEG = Math.PI / 180;
@@ -89,9 +89,10 @@ export interface BoothCallbacks {
   readonly onEnvironment?: (env: LoadedEnvironment) => void;
   /**
    * Called once when rendering the current model fails (render/failure.ts), with the message to
-   * show. The booth stops tracing until another model loads, or for good if the GPU is lost.
+   * show, the kind of failure, and whether the model is a big one. The booth stops tracing until
+   * another model loads, or for good if the GPU is lost.
    */
-  readonly onFailure?: (message: string) => void;
+  readonly onFailure?: (message: string, kind: FailureKind, big: boolean) => void;
 }
 
 /** While not in a final render, sample at this fraction of the output size and stop early. */
@@ -175,7 +176,7 @@ export class Booth {
   private readonly onPreparing: (preparing: boolean) => void;
   private readonly onBuildProgress: (fraction: number) => void;
   private readonly onEnvironment: (env: LoadedEnvironment) => void;
-  private readonly onFailure: (message: string) => void;
+  private readonly onFailure: (message: string, kind: FailureKind, big: boolean) => void;
   /** Set by fail(): the loop stops tracing. A new model clears it, unless the GPU was lost. */
   private failed: BoothFailure | null = null;
 
@@ -220,7 +221,8 @@ export class Booth {
   fail(f: BoothFailure): void {
     if (this.disposed || this.failed?.kind === 'device-lost' || (this.failed && f.kind !== 'device-lost')) return;
     this.failed = f;
-    this.onFailure(failureMessage(f, this.model?.triangles ?? null));
+    const triangles = this.model?.triangles ?? null;
+    this.onFailure(failureMessage(f, triangles), f.kind, isBig(triangles));
   }
 
   setModel(model: LoadedModel | null): void {

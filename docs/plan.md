@@ -350,7 +350,7 @@ Pin the FeatureScript language version in the file header to the current standar
 
 ## Component B: Render Booth (option 3)
 
-The booth is a static single-page app that path traces on the student's own GPU. It makes no network requests after the page loads, needs no account, and never uploads a file. That makes it the everyday tool, and it costs zero API calls.
+The booth is a static single-page app that path traces on the student's own GPU. It makes no network requests after the page loads (except for counting at render.cad2tools.org, ADR 0011), needs no account, and never uploads a file. That makes it the everyday tool, and it costs zero API calls.
 
 ### Stack
 
@@ -389,7 +389,7 @@ Performance targets on an M4 Air, to be confirmed or revised in S8 (measured on 
 
 - **Static build.** `dist/` deploys to two places. CI publishes every merge to GitHub Pages for development and testing. Students need a billvanloo.com subpath, because the school network blocks GitHub Pages for them. For now Bill builds the release zip on the M5 with `scripts/release-booth.sh`, which embeds the HDRIs and wood, and uploads it to the site by hand. A `booth-v*` tag also builds an asset-less fallback zip in GitHub Actions (`release.yml`). The site is on DreamHost today and will move to its own Cloudflare account. Automated deploys wait until that move, and until a student release is actually needed. The booth page must not load the portfolio site's shared scripts, such as analytics, or it breaks the no-network rule. The live booth is at https://billvanloo.com/util/renderkit/booth/. Cloudflare, which proxies the site, injects its Web Analytics beacon into HTML pages, so the booth folder carries an `.htaccess` with `Header set Cache-Control "no-transform"` to turn that off.
 - **Single-file build.** `dist-single/booth.html` inlines everything for offline use. It must stay under 15 MB, which also lets it be published as a Claude artifact if Bill wants that.
-- **Network lockdown.** A CSP meta tag with `connect-src 'none'` makes "no network" something the browser enforces, not just a promise.
+- **Network lockdown.** A CSP meta tag with `connect-src 'none'` makes "no network" something the browser enforces, not just a promise. The build at render.cad2tools.org may reach our own counter and nothing else (ADR 0011).
 - **Browsers.** Test in Chrome on macOS, the students' default browser. Safari is dropped for now (ADR 0006).
 
 ### Acceptance criteria
@@ -399,7 +399,7 @@ Performance targets on an M4 Air, to be confirmed or revised in S8 (measured on 
 - [ ] RK-06 loads, and every part shows "fallback" with a working override.
 - [ ] A saved `.renderbooth.json` reapplies overrides to a re-exported RK-04 after a dimension change.
 - [ ] Saved PNGs match the chosen output size and carry the provenance chunk.
-- [ ] DevTools shows zero network requests after load, in both builds.
+- [ ] DevTools shows zero network requests after load, in both builds. In the build at render.cad2tools.org, only fixed words to the counter (ADR 0011).
 - [ ] S8's revised performance targets are met on an M4 Air in Chrome.
 - [ ] The release build loads and renders from billvanloo.com on a student Mac on the school network.
 - [ ] On the RK-02 calibration scene in `studio_night`, the Light disc reaches Good quality without visible sparkle, or glow-only mode ships instead.

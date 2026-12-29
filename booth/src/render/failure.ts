@@ -19,8 +19,10 @@ export interface BoothFailure {
 /** Above this the advice is to re-export coarser; below it the failure is probably not size. */
 export const FAILURE_SIZE_HINT = 1_000_000;
 
+export const isBig = (triangles: number | null): boolean => triangles !== null && triangles >= FAILURE_SIZE_HINT;
+
 export function failureMessage(f: BoothFailure, triangles: number | null): string {
-  const big = triangles !== null && triangles >= FAILURE_SIZE_HINT;
+  const big = isBig(triangles);
   const size = triangles !== null ? ` (${triangles.toLocaleString('en-US')} triangles)` : '';
   const advice = big
     ? ' It may be too big for this computer: re-export the GLB from Onshape at Coarse resolution and load that.'

@@ -21,7 +21,7 @@ const chromeWebGPU = { ...devices['Desktop Chrome'], channel: 'chrome' };
 const webkit = { ...devices['Desktop Safari'] };
 // The smoke, feature, acceptance and accessibility tests run on both engines. env-compare is a
 // Chromium-only measurement.
-const bothEngines = /(smoke|features|acceptance|a11y|theme|layout|notes)\.spec\.ts$/;
+const bothEngines = /(smoke|features|acceptance|a11y|theme|layout|notes|counting)\.spec\.ts$/;
 
 // Every test runs against both production builds: dist/ through `vite preview`, and the
 // single-file dist-single/booth.html opened from disk. Smoke and feature tests also run in
@@ -47,7 +47,7 @@ export default defineConfig({
   ],
   webServer: {
     // BOOTH_E2E_PREBUILT=1 tests the dist/ that is already there, so publish-booth.yml tests the files it publishes.
-    command: `${process.env.BOOTH_E2E_PREBUILT ? '' : 'pnpm build && pnpm build:single && '}pnpm preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+    command: `${process.env.BOOTH_E2E_PREBUILT ? '' : 'pnpm build && pnpm build:single && pnpm build:hosted && '}pnpm preview --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: distURL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

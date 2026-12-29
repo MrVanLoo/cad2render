@@ -4,6 +4,7 @@ import type { CameraParams } from '../framing/framing';
 import { orbit } from '../framing/framing';
 import { F_STOPS, depthOfFieldM, isClick, pointerToNdc } from '../framing/focus';
 import { hexRgb, rgbHex, type MaterialChoice } from '../materials/library';
+import { CountingLine, PROMISE, count } from '../count/none';
 import { flagsFor, materialSpec, type MaterialFlags, type MaterialSpec } from '../materials/physical';
 import { loadGlb, type LoadedModel } from '../model/load';
 import { TRIANGLE_WARNING, effectiveChoice, type Overrides, type PartInfo } from '../model/parts';
@@ -103,6 +104,8 @@ export function App(): JSX.Element {
   const rateWindow = useRef(new RateWindow());
   const barFloor = useRef(0);
   const lastElapsed = useRef(0);
+  // True from Render until that render finishes, stops or fails, so each one is counted once.
+  const renderOpen = useRef(false);
   const [dragging, setDragging] = useState(false);
   const [webglError, setWebglError] = useState<string | null>(null);
   const orbiting = useRef(false);
@@ -131,7 +134,11 @@ export function App(): JSX.Element {
           setBuildProgress(null);
         },
         onBuildProgress: setBuildProgress,
-        onFailure: setError,
+        onFailure: (message, kind, big) => {
+          setError(message);
+          count.failed(kind, big, renderOpen.current);
+          renderOpen.current = false;
+        },
         onEnvironment: (env) => {
           setEnvNote(env.note);
           if (env.note) setNotesOpen(true);
@@ -166,17 +173,23 @@ export function App(): JSX.Element {
             barFloor.current = 0;
           }
           lastElapsed.current = st.elapsedMs;
+          if (renderOpen.current && st.rendering && st.samples >= st.target) {
+            renderOpen.current = false;
+            count.finished(st.elapsedMs / 1000);
+          }
           setStatus(st);
         }, 250);
       },
       (e: unknown) => {
         if (cancelled) return;
         if (e instanceof NeedsFreshCanvas) {
+          count.noRenderer('webgpu');
           setRendererNote(e.message);
           setRendererPref('webgl');
           setCanvasKey((k) => k + 1);
           return;
         }
+        count.noRenderer('webgl');
         setWebglError(`This browser couldn't start WebGL 2 (${String(e)}).`);
       },
     );
@@ -223,8 +236,10 @@ export function App(): JSX.Element {
         setEnv(r.state.environment);
         setOut(r.state.output);
         setUpAxis(nextUp);
+        count.setupOpened();
         msgs.push(info(`Loaded setup ${setup.name}.`), ...r.warnings.map((w) => check(`In the setup file, ${w}.`)));
       } catch (e) {
+        count.unreadable('setup');
         setError(e instanceof Error ? e.message : String(e));
         return;
       }
@@ -239,7 +254,10 @@ export function App(): JSX.Element {
         if (seq !== loadSeq.current) return; // a newer load or up-axis change won
         glbBytes.current = bytes;
         setModel(m);
-        if (glb) setGlbName(glb.name);
+        if (glb) {
+          setGlbName(glb.name);
+          count.loaded(bytes.byteLength);
+        }
         if (m.triangles > TRIANGLE_WARNING) {
           msgs.push(
             check(`This model has ${m.triangles.toLocaleString()} triangles, more than ${TRIANGLE_WARNING.toLocaleString()}. Rendering will be slow. Re-export the GLB from Onshape at Coarse or Medium resolution.`),
@@ -251,12 +269,14 @@ export function App(): JSX.Element {
         if (rep.matched.length + rep.matchedColors.length > 0) msgs.push(info(`Reapplied ${rep.matched.length} part and ${rep.matchedColors.length} color overrides.`));
         if (rep.unmatched.length > 0) msgs.push(check(`No part matches ${rep.unmatched.length} saved override(s): ${rep.unmatched.join(', ')}.`));
       } catch (e) {
+        if (glb) count.unreadable('glb');
         setError(`Couldn't read ${glb?.name ?? glbName ?? 'the model'}: ${e instanceof Error ? e.message : String(e)}`);
         if (!setup) return; // the last model is still open, and so are its notes
       } finally {
         if (seq === loadSeq.current) setLoading(false);
       }
     } else if (!setup) {
+      count.unreadable('other-file');
       setError('Drop a .glb file exported from Onshape, or a .renderbooth.json setup file.');
       return;
     }
@@ -383,8 +403,16 @@ export function App(): JSX.Element {
   if (rendering) barFloor.current = prog?.done ? 0 : barFraction;
   // For the live region: changes only when a render starts, finishes or stops, never per sample.
   const renderAnnouncement = rendering ? (prog?.done ? `Render done at ${prog.target} samples. Save PNG is ready.` : 'Rendering.') : '';
-  const startRender = (): void => boothRef.current?.startRender(q.samples);
-  const stopRender = (): void => boothRef.current?.stopRender();
+  const startRender = (): void => {
+    boothRef.current?.startRender(q.samples);
+    renderOpen.current = true;
+    if (rendererKind) count.started(rendererKind);
+  };
+  const stopRender = (): void => {
+    boothRef.current?.stopRender();
+    if (renderOpen.current) count.stopped();
+    renderOpen.current = false;
+  };
   const savePng = (): void => {
     const b = boothRef.current;
     if (!b || !model) return;
@@ -393,6 +421,7 @@ export function App(): JSX.Element {
     const encoding = envInfo?.encoding ?? 'fallback';
     b.requestSave((blob, samples, info) => {
       if (!blob) {
+        count.pictureFailed();
         setError('The browser could not encode the PNG.');
         return;
       }
@@ -408,7 +437,10 @@ export function App(): JSX.Element {
         overrides,
         normalizer: `${model.normalize.provisional ? 'provisional (pre-S1)' : 'GLB.md'}${model.normalize.upAxis === 'auto' ? (model.normalize.upAxisUsed === '+Y' ? ', up axis auto (+Y)' : '') : `, up axis ${model.normalize.upAxis}`}`,
       });
-      void stampPng(blob, meta).then((png) => download(png, `render-${out.id}-${stamp()}.png`));
+      void stampPng(blob, meta).then((png) => {
+        download(png, `render-${out.id}-${stamp()}.png`);
+        count.saved('picture');
+      });
     });
   };
   const saveSetup = (): void => {
@@ -416,6 +448,7 @@ export function App(): JSX.Element {
     const cam = { ...camera, dof: { ...camera.dof, focusDistanceM: boothRef.current?.focusDistance() ?? camera.dof.focusDistanceM } };
     const text = serialize({ overrides, camera: cam, environment: env, output: out, model: { upAxis } }, BOOTH_VERSION);
     download(new Blob([text], { type: 'application/json' }), setupFileName(glbName, stamp()));
+    count.saved('setup');
   };
 
   // A new environment preset keeps a transparent background (a choice for slides) and the ground
@@ -463,7 +496,7 @@ export function App(): JSX.Element {
         <button type="button" onClick={saveSetup} disabled={!model} title="Saves your materials, camera, lighting and scene as a .renderbooth.json named after your GLB. Turn it in with the GLB.">
           Save setup
         </button>
-        <span class="muted">v{BOOTH_VERSION} · nothing leaves this computer</span>
+        <span class="muted">v{BOOTH_VERSION} · {PROMISE}</span>
         <div class="theme" role="group" aria-label="Theme">
           <span aria-hidden="true">Theme</span>
           <button type="button" aria-pressed={theme === 'dark'} onClick={() => pickTheme('dark')}>
@@ -475,7 +508,7 @@ export function App(): JSX.Element {
         </div>
         <nav aria-label="cad2 tools (open in a new tab)">
           {CAD2_TOOLS.map((t) => (
-            <a key={t.name} href={t.url} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+            <a key={t.name} href={t.url} target="_blank" rel="noopener noreferrer" title="Opens in a new tab" onClick={() => count.otherTool()}>
               {t.name}
             </a>
           ))}
@@ -869,6 +902,7 @@ export function App(): JSX.Element {
         <p>
           Render Booth is part of cad2render, built by Bill Van Loo using Claude Code. It is released under an MIT license. Please don't use cad2render if you're uncomfortable using tools built with AI assistance.
         </p>
+        <CountingLine />
       </footer>
     </div>
   );

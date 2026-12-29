@@ -3,6 +3,7 @@ assets-cache
 node_modules/
 dist/
 dist-single/
+dist-hosted/
 .venv/
 __pycache__/
 *.pyc
