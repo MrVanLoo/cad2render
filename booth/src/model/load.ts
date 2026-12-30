@@ -11,7 +11,10 @@ import { preloadWoodTextures } from '../materials/wood';
 import { LIBRARY } from '../generated/materials';
 import type { Robot } from '../robot/load';
 import { partColor, resolve } from '../resolver/resolve';
+import { rgbHex } from '../materials/library';
 import { applyWoodCoords } from '../uv/wood-geometry';
+import { embeddedBuffer } from './buffers';
+import { faceRowName, nodesAreFaces, type FacesJson } from './faces';
 import { partKey, type PartInfo, type PrimitiveInfo } from './parts';
 
 export interface LoadedModel {
@@ -27,8 +30,7 @@ export interface LoadedModel {
   readonly robot?: Robot;
 }
 
-interface GltfJson {
-  nodes?: Array<{ name?: string }>;
+interface GltfJson extends FacesJson {
   meshes?: Array<{ primitives?: Array<{ material?: number }> }>;
   materials?: Array<{ pbrMetallicRoughness?: { baseColorFactor?: number[] } }>;
 }
@@ -42,8 +44,18 @@ function noFetchTextures(parser: GLTFParser): { name: string } {
   return { name: 'renderkit_no_fetch_textures' };
 }
 
+/** A .gltf file's shapes can't go through fetch() either (see buffers.ts). A GLB's have no address and load as usual. */
+function noFetchBuffers(parser: GLTFParser): { name: string } {
+  const usual = parser.loadBuffer.bind(parser);
+  parser.loadBuffer = async (index) => {
+    const uri = (parser.json as { buffers: Array<{ uri?: string }> }).buffers[index]?.uri;
+    return uri === undefined ? usual(index) : embeddedBuffer(uri);
+  };
+  return { name: 'renderkit_no_fetch_buffers' };
+}
+
 function parseGlb(bytes: Uint8Array): Promise<GLTF> {
-  const loader = new GLTFLoader().register(noFetchTextures);
+  const loader = new GLTFLoader().register(noFetchTextures).register(noFetchBuffers);
   const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
   return new Promise((ok, fail) => {
     loader.parse(buf, '', ok, (e) => fail(e instanceof Error ? e : new Error(String((e as { message?: unknown }).message ?? e))));
@@ -96,10 +108,12 @@ export async function buildModel(root: Object3D, files: readonly ModelFile[], up
     prims: PrimitiveInfo[];
     box: Box3;
   }
-  const groups = new Map<Object3D | Mesh, Group>();
+  const groups = new Map<Object3D | Mesh | string, Group>();
+  const faceFiles = new Set(files.filter((f) => nodesAreFaces(f.gltf.parser.json as GltfJson)));
 
   meshes.forEach((mesh, index) => {
-    const { gltf, prefix } = fileOf.get(mesh)!;
+    const file = fileOf.get(mesh)!;
+    const { gltf, prefix } = file;
     const json = gltf.parser.json as GltfJson;
     const assoc = gltf.parser.associations;
     // The part is the nearest object (the mesh itself or an ancestor) that is a glTF node.
@@ -115,13 +129,16 @@ export async function buildModel(root: Object3D, files: readonly ModelFile[], up
     const resolution = resolve({ baseColorFactor: bcf });
     const triangles = triangleCount(mesh.geometry);
 
-    const groupKey = node ?? mesh;
+    const color = partColor(bcf, LIBRARY.paletteRules.colorEncoding);
+    const clear = (bcf[3] ?? 1) < 1;
+    const row = faceFiles.has(file) ? faceRowName(rgbHex(color), clear) : null;
+    const groupKey = row === null ? (node ?? mesh) : `${files.indexOf(file)} ${row}`;
     let g = groups.get(groupKey);
     if (!g) {
-      g = { node, name, prims: [], box: new Box3() };
+      g = { node, name: row === null ? name : prefix + row, prims: [], box: new Box3() };
       groups.set(groupKey, g);
     }
-    g.prims.push({ index, baseColorFactor: bcf, partColor: partColor(bcf, LIBRARY.paletteRules.colorEncoding), resolution, triangles });
+    g.prims.push({ index, baseColorFactor: bcf, partColor: color, resolution, triangles });
     g.box.union(new Box3().setFromObject(mesh, true));
   });
 

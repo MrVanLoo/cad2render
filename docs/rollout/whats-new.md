@@ -2,6 +2,15 @@
 
 For students and teachers. The version is at the top of the booth, next to **Save setup**.
 
+## Next
+
+Not online yet.
+
+- **`.gltf` files open.** The booth let you pick one, then showed a wall of code. Now it opens like a GLB. If its
+  shapes are in a separate file, the booth asks for a GLB instead.
+- **A shorter parts list.** A part from Onshape's robot export gets one row for each color in the **Parts** tab, not one
+  for each face. A pulley went from 716 rows to 1.
+
 ## December 30, 2026
 
 Online now. The version at the top of the booth still says 0.3.1.

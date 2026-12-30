@@ -175,3 +175,35 @@ export function bigModel(triangles: number, parts: number): Promise<Uint8Array> 
   }
   return new NodeIO().writeBinary(doc);
 }
+
+/** The same model as a .gltf file: JSON, with its shapes inside or, given `uri`, wherever that points. */
+export function asGltf(glb: Uint8Array, uri?: string): Buffer {
+  const file = Buffer.from(glb);
+  const jsonEnd = 20 + file.readUInt32LE(12);
+  const json = JSON.parse(file.toString('utf8', 20, jsonEnd)) as { buffers: Array<{ uri?: string }> };
+  json.buffers[0]!.uri = uri ?? `data:application/octet-stream;base64,${file.toString('base64', jsonEnd + 8)}`;
+  return Buffer.from(JSON.stringify(json));
+}
+
+/** What Onshape's robot export writes for one part: every face a node with a number for a name, here in two colors. */
+export function facesGltf(): Buffer {
+  const faces = 6;
+  const points = new Float32Array(faces * 9);
+  for (let i = 0; i < faces; i++) points.set([0, 0, i, 1, 0, i, 0, 1, i].map((v) => v / 10), i * 9);
+  const data = Buffer.from(points.buffer);
+  const color = (v: number): object => ({ pbrMetallicRoughness: { baseColorFactor: [v, v, v, 1] } });
+  const each = <T>(make: (i: number) => T): T[] => Array.from({ length: faces }, (_, i) => make(i));
+  return Buffer.from(
+    JSON.stringify({
+      asset: { version: '2.0', generator: 'ONSHAPE BY PTC INC, 1.225' },
+      scene: 0,
+      scenes: [{ nodes: each((i) => i) }],
+      nodes: each((i) => ({ mesh: i, name: `mesh${35 + i}` })),
+      meshes: each((i) => ({ primitives: [{ attributes: { POSITION: i }, material: i % 2 }] })),
+      materials: [color(0.1), color(0.8)],
+      accessors: each((i) => ({ bufferView: 0, byteOffset: i * 36, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, i / 10], max: [0.1, 0.1, i / 10] })),
+      bufferViews: [{ buffer: 0, byteLength: data.length }],
+      buffers: [{ byteLength: data.length, uri: `data:application/octet-stream;base64,${data.toString('base64')}` }],
+    }),
+  );
+}
