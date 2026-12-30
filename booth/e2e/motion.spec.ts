@@ -164,14 +164,23 @@ test('a browser that cannot make videos makes a GIF instead', async ({ page }) =
     const file = await download;
     expect(file.suggestedFilename()).toBe(name);
     await expect(page.getByTestId('motion-result')).toContainText(`Saved ${name}`);
-    const gif = await readGif(page, readFileSync(await file.path()));
+    const bytes = readFileSync(await file.path());
+    // The file's own loop setting, 0: for ever.
+    const loop = bytes.indexOf('NETSCAPE2.0', 0, 'latin1') + 13;
+    expect(bytes.readUInt16LE(loop)).toBe(0);
+    const gif = await readGif(page, bytes);
     console.log(`motion ${test.info().project.name}: ${name} ${JSON.stringify(gif)}`);
     expect([gif.width, gif.height]).toEqual([640, 360]);
     expect(gif.dark).toBeGreaterThan(0.02);
     // The model is bigger in the turntable, so this is not the moving one again, although Make was clicked at once.
     if (kind === 'Turntable video') expect(gif.dark).toBeGreaterThan(2 * moving);
     else moving = gif.dark;
-    if (gif.frames !== null) expect([gif.frames, gif.loops, Math.round(gif.ms)]).toEqual([frames, Infinity, (FRAMES / 30) * 1000]);
+    if (gif.frames !== null) expect([gif.frames, gif.loops, Math.round(gif.ms)]).toEqual([frames, expect.any(Number), (FRAMES / 30) * 1000]);
+    // Browsers say "for ever" as Infinity, or as -1 (WebKit). The same file set to stop shows the difference.
+    const stops = Buffer.from(bytes);
+    stops.writeUInt16LE(3, loop);
+    console.log(`motion ${test.info().project.name}: for ever = ${String(gif.loops)}, 3 more times = ${String((await readGif(page, stops)).loops)}`);
+    if (gif.loops !== null) expect([Infinity, -1]).toContain(gif.loops);
   }
 
   await press(page, 'Make GIF');
