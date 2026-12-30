@@ -26,9 +26,18 @@ hours: one frame at Draft takes about 20 seconds.
 5. **The browser's own H.264 encoder (WebCodecs), and our own MP4 writer** (`booth/src/motion/mp4.ts`). Mediabunny
    (MPL-2.0) would also do it. One silent track needs so little that writing it added no package, no license to ship and
    no download. If Motion ever needs sound or other formats, use Mediabunny.
-6. **A browser that can't encode H.264** says so, and still offers the range picture and the other tabs.
+6. **A browser that can't encode H.264** says so, and offers a GIF. The range picture and the other tabs still work.
 7. **Nothing new is counted, and `connect-src` doesn't change.** Opening a robot counts as opening a model, which the
    privacy page already lists. Motion's own buttons count nothing.
+
+8. **GIF is a second kind of file** (added 2026-12-29, when Bill asked for it). Video stays the default, because it is
+   sharper, smoother and has all its colors.
+   - Our own encoder (`booth/src/motion/gif.ts`) needs no package and no video encoder in the browser.
+   - 640 × 360 at 20 frames a second. On the Demo Robot that is 4.0 MB for the 8-second turntable and 3.9 MB for 13 seconds
+     of mechanisms moving. A photo behind the robot changes in every frame: that turntable was 15 MB.
+   - The page draws 12 sample frames first. They choose the colors, and packing them tells how big the file will be. On
+     the 13 GIFs measured that was within about 4%. Above 10 MB the page says so.
+   - All frames share one set of 255 colors, and the dots that hide bands never move, so the background doesn't flicker.
 
 ## Consequences
 

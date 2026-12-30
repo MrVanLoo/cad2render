@@ -418,7 +418,7 @@ model too big for the GPU says so" uses it (Chrome with WebGPU only, so not in C
 
 ## Motion
 
-The Motion tab makes a turntable video, a video of a robot's mechanisms moving, or a picture of one mechanism's
+The Motion tab makes a turntable video or GIF, a video or GIF of a robot's mechanisms moving, or a picture of one mechanism's
 range ([ADR 0012](../docs/adr/0012-motion-in-the-booth.md)). A GLB gets the turntable only.
 
 | File | What it does |
@@ -430,6 +430,7 @@ range ([ADR 0012](../docs/adr/0012-motion-in-the-booth.md)). A GLB gets the turn
 | `src/motion/stage.ts` | Draws a frame: many passes, averaged |
 | `src/motion/studio.ts` | The preview, making a video or picture, and the time estimate |
 | `src/motion/encode.ts`, `mp4.ts` | H.264 from the browser, packed as MP4 |
+| `src/motion/gif.ts` | Picks a GIF's colors and writes the file |
 
 - `stage.ts` changes three pieces of three.js's shaders by replacing text. A unit test fails if an update moves them.
 - **Crumpled tubes** come from cad2ascope, which simplifies a robot to about 300,000 triangles. For a cleaner model,
@@ -440,7 +441,13 @@ range ([ADR 0012](../docs/adr/0012-motion-in-the-booth.md)). A GLB gets the turn
   range picture. `--project=chrome-webgpu` on a Mac makes a full-length video; on CI it is 12 frames, because
   drawing without a graphics chip takes seconds a frame.
 - An encoder that gives nothing back for 20 seconds counts as stopped (`QUIET_MS` in `encode.ts`). The page says
-  so and offers the range picture. A slow one is waited for.
+  so and offers a GIF or the range picture. A slow one is waited for.
+- **GIFs** are 640 × 360 at 20 frames a second unless the student picks another size. Frame times are whole hundredths of a
+  second and add up to exactly the length. `sampleGif` in `studio.ts` draws 12 frames first, to choose the colors and to
+  tell the page about how big the file will be. More than `KEEP = 1` in `gif.ts` saved about 10% and left a smear where the
+  shadow had passed.
+- `src/motion/vectors/test_gif.py` reads a small GIF of ours with Pillow and checks every pixel and time. If `gif.ts`
+  changes what it writes, `gif.test.ts` fails until you write that file again (the steps are in `test_gif.py`).
 
 ## Lighting
 

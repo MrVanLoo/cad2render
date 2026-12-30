@@ -15,6 +15,7 @@ export interface TimelineSpot {
 
 /** Room for it, as a part of the frame's height. */
 export const TIMELINE_BAND = 0.1;
+const SMALLEST_TEXT = 12;
 
 /** `measure`: a label's width in pixels. */
 export function timelineSpots(story: Story, t: number, left: number, width: number, measure: (text: string) => number): TimelineSpot[] {
@@ -40,14 +41,16 @@ export function drawTimeline(ctx: CanvasRenderingContext2D, story: Story, t: num
   if (story.shots.length === 0) return;
   const k = Math.min(width, height * 1.6) / 1280;
   const pad = 56 * k;
-  const y = height - 50 * k;
+  // In a small GIF the names would be too small to read, so they stop shrinking.
+  const text = Math.max(SMALLEST_TEXT, 16 * k);
+  const y = height - 29 * k - 1.31 * text;
   const [ink, bar] = dark ? ['#ffffff', '#b9a3e8'] : ['#26222e', '#614994'];
   ctx.save();
   if (panel) {
     ctx.fillStyle = dark ? 'rgba(20,20,24,.6)' : 'rgba(255,255,255,.72)';
     ctx.fillRect(0, height * (1 - TIMELINE_BAND), width, height * TIMELINE_BAND);
   }
-  ctx.font = `600 ${16 * k}px Prompt, sans-serif`;
+  ctx.font = `600 ${text}px Prompt, sans-serif`;
   const spots = timelineSpots(story, t, pad, width - 2 * pad, (s) => ctx.measureText(s).width);
   for (const s of spots) {
     ctx.fillStyle = ink;
@@ -57,10 +60,10 @@ export function drawTimeline(ctx: CanvasRenderingContext2D, story: Story, t: num
     ctx.fillStyle = bar;
     ctx.fillRect(s.x, y, s.width * s.done, 6 * k);
     if (!s.named) continue;
-    ctx.font = s.now ? `600 ${16 * k}px Prompt, sans-serif` : `400 ${16 * k}px Lexend, sans-serif`;
+    ctx.font = s.now ? `600 ${text}px Prompt, sans-serif` : `400 ${text}px Lexend, sans-serif`;
     ctx.fillStyle = ink;
     const over = s.x + ctx.measureText(s.label).width - (width - pad / 2);
-    ctx.fillText(s.label, s.x - Math.max(0, over), y + 27 * k);
+    ctx.fillText(s.label, s.x - Math.max(0, over), y + 6 * k + 1.31 * text);
     ctx.globalAlpha = 1;
   }
   ctx.restore();
