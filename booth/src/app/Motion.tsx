@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Texture } from 'three';
 import type { MaterialSpec } from '../materials/physical';
 import type { LoadedModel } from '../model/load';
-import { videoConfig } from '../motion/encode';
+import { EncoderStopped, videoConfig } from '../motion/encode';
 import type { Mechanism } from '../motion/mechanisms';
 import { FPS, SECONDS, SHORT_MOVE_S, defaultSeconds, makeStory, shortestMove } from '../motion/story';
 import { LostShapes } from '../motion/stage';
@@ -170,7 +170,8 @@ export function useMotion(input: MotionInput) {
       download(made.blob, name);
       setResult({ name, blob: made.blob, text: `Saved ${name} (${(made.blob.size / 1e6).toFixed(1)} MB). It took ${formatEstimate(made.seconds).replace(/^about /, '')}.` });
     } catch (e) {
-      if (!(e instanceof Cancelled)) setProblem(`Motion couldn't finish: ${e instanceof Error ? e.message : String(e)}. Try a smaller size or a shorter video.`);
+      if (e instanceof EncoderStopped) setProblem(`This browser stopped partway through the video, so nothing was saved. ${robot ? 'Range picture still works here, and so do' : 'You can still make'} the pictures in the other tabs. For videos, open the booth in Chrome.`);
+      else if (!(e instanceof Cancelled)) setProblem(`Motion couldn't finish: ${e instanceof Error ? e.message : String(e)}. Try a smaller size or a shorter video.`);
     } finally {
       setMaking(false);
       setProgress(null);

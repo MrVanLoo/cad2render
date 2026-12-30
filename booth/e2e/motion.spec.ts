@@ -1,6 +1,9 @@
 // Motion: a robot zip from cad2ascope opens, its mechanisms are listed, and a video or picture comes
 // out. The browsers on CI may not be able to encode H.264 (Playwright's builds leave it out), so there
 // the test checks the message and the picture instead. Chrome on a Mac makes the video.
+//
+// CI has no graphics chip. WebKit there took 1 to 2.5 seconds to draw each frame (measured 2026-12-29; its
+// encoder needed 4 seconds for 120 frames), so on CI the video is 12 frames, not the slider's shortest, 120.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { smokeModel } from './make-glb';
@@ -36,6 +39,29 @@ async function canMakeVideo(page: Page): Promise<boolean> {
   return make.isEnabled();
 }
 
+const FRAMES = process.env.CI ? 12 : 120;
+/** The shortest video, or on CI a shorter one than the slider allows. */
+const shortVideo = async (page: Page): Promise<void> => {
+  await page.getByTestId('motion-seconds').evaluate((e: HTMLInputElement, seconds) => {
+    e.min = e.step = '0.1';
+    e.value = String(seconds);
+    e.dispatchEvent(new Event('input', { bubbles: true }));
+  }, FRAMES / 30);
+  await page.getByTestId('motion-shadows').selectOption('fast');
+};
+
+/** Makes a range picture of the lift, with few positions, and returns the PNG. */
+async function rangePicture(page: Page): Promise<{ name: string; bytes: Buffer }> {
+  await press(page, 'Range picture');
+  await page.getByTestId('range-mechanism').selectOption('lift');
+  await page.getByRole('slider', { name: /^Positions/ }).fill('2');
+  const download = page.waitForEvent('download');
+  await expect(page.getByRole('button', { name: 'Make picture' })).toBeEnabled();
+  await press(page, 'Make picture');
+  const png = await download;
+  return { name: png.suggestedFilename(), bytes: readFileSync(await png.path()) };
+}
+
 test('a robot from cad2ascope moves, saves a video and a range picture, and sends nothing', async ({ page }) => {
   skipInCiChromium();
   const requests = await open(page);
@@ -58,8 +84,7 @@ test('a robot from cad2ascope moves, saves a video and a range picture, and send
   const video = await canMakeVideo(page);
   console.log(`motion ${test.info().project.name}: ${video ? 'makes video' : 'no video encoder'}`);
   if (video) {
-    await page.getByTestId('motion-seconds').fill('4');
-    await page.getByTestId('motion-shadows').selectOption('fast');
+    await shortVideo(page);
     const download = page.waitForEvent('download');
     await press(page, 'Make video');
     await expect(page.getByTestId('motion-progress')).toContainText(/Frame \d+ of 120/);
@@ -67,6 +92,8 @@ test('a robot from cad2ascope moves, saves a video and a range picture, and send
     expect(file.suggestedFilename()).toBe('cad2ascope-Robot_Made_Up-moving.mp4');
     const bytes = readFileSync(await file.path());
     expect(bytes.toString('latin1', 4, 8)).toBe('ftyp');
+    // The number of frames in the file, from its table of frame sizes.
+    expect(bytes.readUInt32BE(bytes.indexOf('stsz', 0, 'latin1') + 12)).toBe(FRAMES);
     await expect(page.getByTestId('motion-result')).toContainText('Saved cad2ascope-Robot_Made_Up-moving.mp4');
 
     await press(page, 'Make video');
@@ -79,17 +106,55 @@ test('a robot from cad2ascope moves, saves a video and a range picture, and send
     await expect(page.getByTestId('motion-blocked')).toContainText("This browser can't make videos. Range picture still works here");
   }
 
-  await press(page, 'Range picture');
-  await page.getByTestId('range-mechanism').selectOption('lift');
-  const download = page.waitForEvent('download');
-  await expect(page.getByRole('button', { name: 'Make picture' })).toBeEnabled();
-  await press(page, 'Make picture');
-  const png = await download;
-  expect(png.suggestedFilename()).toBe('cad2ascope-Robot_Made_Up-lift-range.png');
-  const head = readFileSync(await png.path());
+  const { name, bytes: head } = await rangePicture(page);
+  expect(name).toBe('cad2ascope-Robot_Made_Up-lift-range.png');
   expect([head.readUInt32BE(16), head.readUInt32BE(20)]).toEqual([1920, 1080]);
   expect(await drawn(page)).toBeGreaterThan(0.02);
   expect(requests).toEqual([]);
+});
+
+test('a video encoder that never answers ends in a message, and the range picture still works', async ({ page }) => {
+  skipInCiChromium();
+  // Says yes to everything, then never gives a frame back.
+  await page.addInitScript(() => {
+    class Silent {
+      static isConfigSupported = (config: VideoEncoderConfig) => Promise.resolve({ supported: true, config });
+      encodeQueueSize = 0;
+      state = 'configured';
+      configure(): void {}
+      encode(): void {
+        this.encodeQueueSize++;
+      }
+      flush(): Promise<void> {
+        return new Promise(() => undefined);
+      }
+      close(): void {
+        this.state = 'closed';
+      }
+    }
+    window.VideoEncoder = Silent as unknown as typeof VideoEncoder;
+    window.VideoFrame ??= class {
+      close(): void {}
+    } as unknown as typeof VideoFrame;
+  });
+  await open(page);
+  await give(page, 'robot.zip', await madeUpRobot());
+  await openTab(page, 'Motion');
+  await shortVideo(page);
+  await expect(page.getByRole('button', { name: 'Make video' })).toBeEnabled();
+
+  // Stuck, it can still be cancelled.
+  await press(page, 'Make video');
+  await expect(page.getByTestId('motion-progress')).toContainText(`Frame 4 of ${FRAMES}`);
+  await page.waitForTimeout(3000);
+  await press(page, 'Cancel');
+  await expect(page.getByRole('button', { name: 'Make video' })).toBeEnabled();
+  await expect(page.getByTestId('motion-problem')).toHaveCount(0);
+
+  await press(page, 'Make video');
+  await expect(page.getByTestId('motion-problem')).toContainText('This browser stopped partway through the video, so nothing was saved. Range picture still works here');
+  await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
+  expect((await rangePicture(page)).name).toBe('robot-lift-range.png');
 });
 
 test('a plain GLB gets a turntable, and a page that says how to get moving mechanisms', async ({ page }) => {

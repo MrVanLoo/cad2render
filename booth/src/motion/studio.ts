@@ -317,12 +317,12 @@ export class MotionStudio {
         await this.draw(plan.passes, (s) => this.moment(plan, (k + s * SHUTTER) / FPS), check);
         this.stage.end();
         this.show(plan, k / FPS);
-        await maker.add(this.canvas, k);
+        await maker.add(this.canvas, k, check);
         check();
         const each = (performance.now() - start) / 1000 / (k + 1);
         onProgress({ done: k + 1, total: frames, secondsLeft: k < 3 ? null : each * (frames - k - 1) });
       }
-      return await maker.finish(frames);
+      return await maker.finish(frames, check);
     } catch (e) {
       maker.cancel();
       throw e;

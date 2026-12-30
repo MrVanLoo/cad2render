@@ -437,7 +437,10 @@ range ([ADR 0012](../docs/adr/0012-motion-in-the-booth.md)). A GLB gets the turn
   `min_part_size_mm: 2`. Then build again at https://ascope.cad2tools.org with that file as the config. The Demo Robot
   went from 299,510 to 1,122,794 triangles with those two and no excluded names.
 - Playwright's Chromium and WebKit may have no H.264 encoder. There, `e2e/motion.spec.ts` checks the message and the
-  range picture. `--project=chrome-webgpu` on a Mac makes real videos.
+  range picture. `--project=chrome-webgpu` on a Mac makes a full-length video; on CI it is 12 frames, because
+  drawing without a graphics chip takes seconds a frame.
+- An encoder that gives nothing back for 20 seconds counts as stopped (`QUIET_MS` in `encode.ts`). The page says
+  so and offers the range picture. A slow one is waited for.
 
 ## Lighting
 

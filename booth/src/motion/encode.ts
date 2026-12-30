@@ -15,13 +15,28 @@ function config(codec: string, size: VideoSize, fps: number): VideoEncoderConfig
   return { codec, ...size, bitrate, framerate: fps, latencyMode: 'quality', avc: { format: 'avc' } };
 }
 
+/** An encoder that gives nothing back for this long has stopped. A slow one still gives a frame now and then. */
+export const QUIET_MS = 20_000;
+const ANSWER_MS = 10_000;
+
+/** The browser's encoder stopped answering. Without this, the page would wait for ever. */
+export class EncoderStopped extends Error {
+  constructor() {
+    super("the browser's video encoder stopped answering");
+  }
+}
+
+const later = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
 /** The settings this browser can make video with, or null when it can't. */
 export async function videoConfig(size: VideoSize, fps: number): Promise<VideoEncoderConfig | null> {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
   for (const codec of CODECS) {
     try {
       const c = config(codec, size, fps);
-      if ((await VideoEncoder.isConfigSupported(c)).supported) return c;
+      const answer = await Promise.race([VideoEncoder.isConfigSupported(c), later(ANSWER_MS)]);
+      if (!answer) return null;
+      if (answer.supported) return c;
     } catch {
       // Not this one.
     }
@@ -53,18 +68,41 @@ export class VideoMaker {
     this.encoder.configure(settings);
   }
 
-  async add(canvas: HTMLCanvasElement, index: number): Promise<void> {
+  /** `check` throws when the student cancels. */
+  async add(canvas: HTMLCanvasElement, index: number, check: () => void): Promise<void> {
     if (this.error) throw this.error;
     const frame = new VideoFrame(canvas, { timestamp: Math.round((index * 1e6) / this.fps), duration: Math.round(1e6 / this.fps), alpha: 'discard' });
     this.encoder.encode(frame, { keyFrame: index % (2 * this.fps) === 0 });
     frame.close();
-    while (this.encoder.encodeQueueSize > 4 && !this.error) await new Promise((r) => setTimeout(r, 2));
+    await this.until(() => this.encoder.encodeQueueSize <= 4, check);
   }
 
-  async finish(expected: number): Promise<Blob> {
-    await this.encoder.flush();
-    this.encoder.close();
+  /** Waits for the encoder, as long as it keeps giving frames back. */
+  private async until(done: () => boolean, check: () => void): Promise<void> {
+    let quiet = 0;
+    let got = this.frames.length;
+    let last = performance.now();
+    while (!this.error && !done()) {
+      await later(2);
+      check();
+      const now = performance.now();
+      // At most a second a turn, so a laptop that slept doesn't count as an encoder that stopped.
+      quiet = this.frames.length === got ? quiet + Math.min(1000, now - last) : 0;
+      got = this.frames.length;
+      last = now;
+      if (quiet > QUIET_MS) throw new EncoderStopped();
+    }
     if (this.error) throw this.error;
+  }
+
+  async finish(expected: number, check: () => void): Promise<Blob> {
+    let flushed = false;
+    this.encoder.flush().then(
+      () => (flushed = true),
+      (e: unknown) => (this.error ??= e instanceof Error ? e : new Error(String(e))),
+    );
+    await this.until(() => flushed || this.frames.length === expected, check);
+    this.cancel();
     if (!this.avcC || this.frames.length !== expected) throw new Error(`the browser's video encoder gave ${this.frames.length} of ${expected} frames`);
     return new Blob([packMp4({ ...this.size, fps: this.fps, avcC: this.avcC, frames: this.frames })], { type: 'video/mp4' });
   }
