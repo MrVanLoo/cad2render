@@ -65,12 +65,12 @@ If the booth says your model has more than 2 million triangles, export again at 
 Open the booth at **https://render.cad2tools.org**. It runs on your laptop. Your files never leave it.
 
 The picture is on the left, with **Render** under it. Everything else is in the tabs on the right:
-**Render**, **Camera**, **Scene**, **Lighting** and **Parts**. The booth opens in dark. To change that,
+**Render**, **Camera**, **Scene**, **Lighting**, **Parts** and **Motion**. The booth opens in dark. To change that,
 pick **Light** next to **Theme** at the top; it doesn't change your picture.
 
 ### Load your model
 
-Drag your `.glb` into the window, or click **Open GLB or setup…**.
+Drag your `.glb` into the window, or click **Open GLB, robot or setup…**.
 
 ### Model lying flat or on its side?
 
@@ -136,6 +136,17 @@ In the **Camera** tab:
 2. **Click the spot on your model** you want sharp. The booth focuses there.
 3. Lower f-numbers blur more. f/5.6 and up looks almost all sharp.
 
+### Videos (Motion)
+
+In the **Motion** tab:
+
+- **Turntable video** turns your model once and saves an MP4.
+- To see a robot's mechanisms move, build it at https://ascope.cad2tools.org, click **Download the model (zip)**,
+  and open that zip in the booth. Then pick **Moving video** or **Range picture**.
+- Check or uncheck what moves, and set the length. **Play preview** shows it before you save.
+- A mechanism with no limits in your CAD starts unchecked, because nobody can tell how far the real one goes.
+- Keep the tab open while it works. Motion uses faster graphics, so the light looks a little different from a render.
+
 ### Transparent PNG (for slides and posters)
 
 In the **Scene** tab, set **Background** to **Transparent (PNG)**. Keep **Keep the ground shadow** checked so your
@@ -160,7 +171,7 @@ either file. Matching names are how Mr. Van Loo's renderer finds your settings.
 ### Changed your design? Reapply your setup
 
 1. Export a new GLB (same settings as before).
-2. Click **Open GLB or setup…** and pick **both** the new `.glb` and your `.renderbooth.json`
+2. Click **Open GLB, robot or setup…** and pick **both** the new `.glb` and your `.renderbooth.json`
    (hold ⌘ to pick two). Or drag both in together.
 3. Your materials and camera come back. A **Check this** note above the tabs lists any
    overrides whose part is gone.

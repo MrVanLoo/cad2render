@@ -171,6 +171,7 @@ export class Booth {
   private pendingSave: SaveCallback | null = null;
   private frame = 0;
   private disposed = false;
+  private pausedAt: number | null = null;
   private materialCache = new Map<string, Material>();
   private readonly irradianceCache = new WeakMap<Texture, [number, number, number]>();
   private readonly onPreparing: (preparing: boolean) => void;
@@ -328,13 +329,30 @@ export class Booth {
     this.restart();
   }
 
+  /**
+   * Stops tracing, and later carries on with the same picture, while Motion uses the graphics chip.
+   * The time spent paused doesn't count toward a render's time.
+   */
+  setPaused(paused: boolean): void {
+    if (paused === (this.pausedAt !== null)) return;
+    const now = performance.now();
+    if (this.pausedAt === null) {
+      this.pausedAt = now;
+      return;
+    }
+    const gone = now - Math.max(this.pausedAt, this.startedAt);
+    this.startedAt += gone;
+    if (this.firstSampleAt !== null) this.firstSampleAt += gone;
+    this.pausedAt = null;
+  }
+
   /** Save the next frame: toBlob runs in the same task, right after renderSample(). */
   requestSave(cb: SaveCallback): void {
     this.pendingSave = cb;
   }
 
   status(): BoothStatus {
-    return { samples: this.tracer.samples, target: this.target, elapsedMs: performance.now() - this.startedAt, rendering: this.rendering, preparing: this.buildPending, focusDistanceM: this.focusDistance(), renderer: this.tracer.kind, firstSampleMs: this.firstSampleAt === null ? null : this.firstSampleAt - this.startedAt, previewRate: this.previewRate, previewPixelRate: this.previewPixelRate, outputPixels: this.width * this.height, failed: this.failed !== null };
+    return { samples: this.tracer.samples, target: this.target, elapsedMs: (this.pausedAt === null ? performance.now() : Math.max(this.pausedAt, this.startedAt)) - this.startedAt, rendering: this.rendering, preparing: this.buildPending, focusDistanceM: this.focusDistance(), renderer: this.tracer.kind, firstSampleMs: this.firstSampleAt === null ? null : this.firstSampleAt - this.startedAt, previewRate: this.previewRate, previewPixelRate: this.previewPixelRate, outputPixels: this.width * this.height, failed: this.failed !== null };
   }
 
   environmentInfo(): LoadedEnvironment | null {
@@ -530,6 +548,7 @@ export class Booth {
   private loop = (): void => {
     if (this.disposed) return;
     this.frame = requestAnimationFrame(this.loop);
+    if (this.pausedAt !== null) return;
     if (this.buildPending) return; // the tracer's scene is out of date until the build lands
     if (this.failed) return; // tracing again would only repeat the GPU's errors
     const save = this.pendingSave;

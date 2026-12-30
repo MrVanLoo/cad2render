@@ -83,12 +83,16 @@ test('a render keeps going while tabs change, with its controls in view and ever
     for (const name of TABS) {
       await openTab(page, name);
       await expectControlsInView(page, `rendering, ${name}, ${scheme}`);
+      // Motion pauses the render, and says so. The next tab checks that it carried on.
+      await expect(page.getByTestId('render-paused')).toHaveCount(name === 'Motion' ? 1 : 0);
       // A restart would count from 0 again.
       const now = await samples();
       expect(now, name).toBeGreaterThanOrEqual(last);
       last = now;
     }
   }
+  // Motion was the last one open, so this is also the render carrying on after it.
+  await openTab(page, 'Parts');
   await expect.poll(samples, { timeout: 120_000 }).toBeGreaterThan(last);
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
   await expect(family).toHaveValue('brass');

@@ -1,7 +1,7 @@
 import type { ComponentChildren, JSX } from 'preact';
 import { useRef } from 'preact/hooks';
 
-export const TABS = ['Render', 'Camera', 'Scene', 'Lighting', 'Parts'] as const;
+export const TABS = ['Render', 'Camera', 'Scene', 'Lighting', 'Parts', 'Motion'] as const;
 export type TabName = (typeof TABS)[number];
 
 const tabId = (n: TabName): string => `tab-${n.toLowerCase()}`;

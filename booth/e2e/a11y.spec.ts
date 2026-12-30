@@ -122,7 +122,7 @@ test('keyboard: open, the drop-zone button and the canvas are reachable in order
     const stops = await tabStops(page, 11); // two more in a build without HDRIs, whose lighting note comes first
     const at = (re: RegExp): number => stops.findIndex((s) => re.test(s));
     const msg = stops.join(' | ');
-    expect(at(/^input:Open GLB or setup/), msg).toBe(0);
+    expect(at(/^input:Open GLB, robot or setup/), msg).toBe(0);
     expect(at(/^button:Choose a file/), msg).toBeGreaterThan(0);
     expect(at(/^canvas:Render preview/), msg).toBeGreaterThan(at(/^button:Choose a file/));
     await page.getByTestId('file-input').focus();
@@ -149,12 +149,12 @@ test('settings tabs: one Tab stop, arrow keys, Home and End, and the mouse', asy
   await expect(shown).toHaveCount(1);
   await expect(shown).toHaveAccessibleName('Parts');
 
-  await tab('Parts').focus();
+  await tab('Motion').focus();
   await page.keyboard.press('ArrowRight'); // wraps
   await expect(tab('Render')).toBeFocused();
   await expect(shown).toHaveAccessibleName('Render');
   await page.keyboard.press('End');
-  await expect(tab('Parts')).toBeFocused();
+  await expect(tab('Motion')).toBeFocused();
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowRight');
   await expect(tab('Camera')).toBeFocused();
@@ -197,7 +197,7 @@ test('names, table headers, live regions and reduced motion', async ({ page }) =
   await expect(upAxis).toBeFocused();
   expect(await outline(page, '[data-testid=up-axis]:focus-visible, [data-testid=up-axis]:focus')).not.toBe('none');
   await expect(page.getByLabel(/^Depth of field/)).toHaveAttribute('data-testid', 'dof');
-  await expect(page.getByLabel('Open GLB or setup…')).toHaveAttribute('data-testid', 'file-input');
+  await expect(page.getByLabel('Open GLB, robot or setup…')).toHaveAttribute('data-testid', 'file-input');
   await expect(page.getByLabel('Render progress')).toBeVisible();
 
   await openTab(page, 'Parts');

@@ -22,12 +22,18 @@ export function skipInCiChromium(): void {
 
 /** Render (or Stop), Save PNG, the progress bar and the whole picture are in the window, and the page doesn't scroll. */
 export async function expectControlsInView(page: Page, label: string): Promise<void> {
-  for (const [name, what] of [
+  // Motion shows its own picture and buttons in the same place.
+  const motion = await page.getByTestId('motion-canvas').isVisible();
+  for (const [name, what] of motion ? ([
+    ['picture', page.getByTestId('motion-canvas')],
+    ['Make', page.getByRole('button', { name: /^Make (video|picture)$/ })],
+    ['progress', page.getByTestId('motion-progress')],
+  ] as const) : ([
     ['picture', page.getByTestId('canvas')],
     ['Render or Stop', page.getByRole('button', { name: /^(Render|Stop)$/ })],
     ['Save PNG', page.getByRole('button', { name: 'Save PNG' })],
     ['progress', page.getByTestId('progress')],
-  ] as const) {
+  ] as const)) {
     await expect(what, `${name}, ${label}`).toBeInViewport({ ratio: 1 });
   }
   const over = await page.evaluate(() => {

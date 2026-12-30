@@ -69,6 +69,7 @@ test('notes stay readable on every tab and never shrink the picture; errors stay
     }
   }
   await page.setViewportSize(small);
+  await openTab(page, 'Parts');
   expect(await pictureSize(page)).toEqual(before);
 
   // What doesn't fit is a scroll away, from the keyboard too.

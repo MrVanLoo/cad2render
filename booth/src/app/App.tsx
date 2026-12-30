@@ -1,4 +1,5 @@
 import type { JSX } from 'preact';
+import type { Texture } from 'three';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CameraParams } from '../framing/framing';
 import { orbit } from '../framing/framing';
@@ -7,6 +8,8 @@ import { hexRgb, rgbHex, type MaterialChoice } from '../materials/library';
 import { CountingLine, PROMISE, count } from '../count/none';
 import { flagsFor, materialSpec, type MaterialFlags, type MaterialSpec } from '../materials/physical';
 import { loadGlb, type LoadedModel } from '../model/load';
+import { NotARobotZip, loadRobot } from '../robot/load';
+import { isZip } from '../robot/zip';
 import { TRIANGLE_WARNING, effectiveChoice, type Overrides, type PartInfo } from '../model/parts';
 import { ENVIRONMENTS, LIGHTING, OUTPUTS, QUALITIES, VIEWS, output as outputPreset, quality as qualityPreset } from '../presets/presets';
 import type { RendererKind } from '../render/backend';
@@ -18,6 +21,7 @@ import { isClearBackground } from '../render/transparent';
 import { defaultCamera, defaultEnvironment, defaultSceneState, parse, reapplyReport, serialize, setupFileName, type CameraState, type EnvironmentState, type OutputState } from '../setup/renderbooth';
 import { AUTO_Y_UP_NOTE, UP_AXES, UP_AXIS_LABELS, isUpAxis, type UpAxis } from '../glb/up-axis';
 import { Notes, check, info, type Note } from './Notes';
+import { MotionControls, MotionSettings, useMotion } from './Motion';
 import { PartList } from './PartList';
 import { provenance, stampPng } from './provenance';
 import { TabList, TabPanel, type TabName } from './Tabs';
@@ -67,6 +71,12 @@ function specsFor(model: LoadedModel, overrides: Overrides, flags: MaterialFlags
   return specs;
 }
 
+/** A GLB, or a robot zip from cad2ascope. */
+const loadModel = (bytes: Uint8Array, up: UpAxis): Promise<LoadedModel> => (isZip(bytes) ? loadRobot(bytes, up) : loadGlb(bytes, up));
+
+/** Motion's graphics have no brushed look, as in the WebGL fallback. */
+const MOTION_FLAGS: MaterialFlags = { anisotropy: false, clearcoat: true };
+
 export function App(): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -99,6 +109,7 @@ export function App(): JSX.Element {
   const [out, setOut] = useState<OutputState>(defaultSceneState().output);
   const [envNote, setEnvNote] = useState<string | null>(null);
   const [envEncoding, setEnvEncoding] = useState<EnvEncoding>('fallback');
+  const [envTexture, setEnvTexture] = useState<Texture | null>(null);
   const [focusNote, setFocusNote] = useState<string | null>(null);
   const [status, setStatus] = useState<BoothStatus | null>(null);
   const rateWindow = useRef(new RateWindow());
@@ -143,6 +154,7 @@ export function App(): JSX.Element {
           setEnvNote(env.note);
           if (env.note) setNotesOpen(true);
           setEnvEncoding(env.encoding);
+          setEnvTexture(env.texture);
         },
       },
       { prefer: rendererPref },
@@ -216,11 +228,16 @@ export function App(): JSX.Element {
   }, [model, overrides, flags, boothReady]);
   useEffect(() => boothRef.current?.setCamera(camera, !orbiting.current), [camera, boothReady]);
 
+  const motionSpecs = useMemo(() => (model ? specsFor(model, overrides, MOTION_FLAGS) : []), [model, overrides]);
+  const motion = useMotion({ open: tab === 'Motion', model, specs: motionSpecs, env, texture: envTexture, camera, outputId: out.id, fileName: glbName, preparing, isPreparing: () => boothRef.current?.status().preparing ?? false, download });
+  // Only one of them draws at a time. A picture that was rendering carries on afterwards.
+  useEffect(() => boothRef.current?.setPaused(motion.showing), [motion.showing, boothReady]);
+
   // Loading.
   const loadFiles = useCallback(async (files: FileList | File[] | null) => {
     if (!files) return;
     const list = [...files];
-    const glb = list.find((f) => /\.(glb|gltf)$/i.test(f.name) || f.type === 'model/gltf-binary');
+    const glb = list.find((f) => /\.(glb|gltf|zip)$/i.test(f.name) || f.type === 'model/gltf-binary');
     const setup = list.find((f) => /\.renderbooth\.json$|\.json$/i.test(f.name));
     setError(null);
     const msgs: Note[] = [];
@@ -250,7 +267,7 @@ export function App(): JSX.Element {
       const seq = ++loadSeq.current;
       setLoading(true);
       try {
-        const m = await loadGlb(bytes, nextUp);
+        const m = await loadModel(bytes, nextUp);
         if (seq !== loadSeq.current) return; // a newer load or up-axis change won
         glbBytes.current = bytes;
         setModel(m);
@@ -263,12 +280,18 @@ export function App(): JSX.Element {
             check(`This model has ${m.triangles.toLocaleString()} triangles, more than ${TRIANGLE_WARNING.toLocaleString()}. Rendering will be slow. Re-export the GLB from Onshape at Coarse or Medium resolution.`),
           );
         }
+        if (m.robot && glb) msgs.push(info(`Opened the robot ${m.robot.rig.name}. The Motion tab can move its mechanisms.`));
         if (nextUp !== 'auto') msgs.push(info(`Up axis: ${UP_AXIS_LABELS[nextUp]}.`));
-        else if (m.normalize.upAxisUsed === '+Y') msgs.push(info(AUTO_Y_UP_NOTE));
+        else if (!m.robot && m.normalize.upAxisUsed === '+Y') msgs.push(info(AUTO_Y_UP_NOTE));
         const rep = reapplyReport(m.parts, nextOverrides);
         if (rep.matched.length + rep.matchedColors.length > 0) msgs.push(info(`Reapplied ${rep.matched.length} part and ${rep.matchedColors.length} color overrides.`));
         if (rep.unmatched.length > 0) msgs.push(check(`No part matches ${rep.unmatched.length} saved override(s): ${rep.unmatched.join(', ')}.`));
       } catch (e) {
+        if (e instanceof NotARobotZip) {
+          count.unreadable('other-file');
+          setError(e.message);
+          return;
+        }
         if (glb) count.unreadable('glb');
         setError(`Couldn't read ${glb?.name ?? glbName ?? 'the model'}: ${e instanceof Error ? e.message : String(e)}`);
         if (!setup) return; // the last model is still open, and so are its notes
@@ -277,7 +300,7 @@ export function App(): JSX.Element {
       }
     } else if (!setup) {
       count.unreadable('other-file');
-      setError('Drop a .glb file exported from Onshape, or a .renderbooth.json setup file.');
+      setError('Drop a .glb file exported from Onshape, a robot .zip from cad2ascope, or a .renderbooth.json setup file.');
       return;
     }
     showNotes(msgs);
@@ -294,7 +317,7 @@ export function App(): JSX.Element {
     setLoading(true);
     setError(null);
     try {
-      const m = await loadGlb(bytes, up);
+      const m = await loadModel(bytes, up);
       if (seq !== loadSeq.current) return;
       setModel(m);
       setCamera((c) => (c.dof.focusPoint ? { ...c, dof: { ...c.dof, focusPoint: null, focusDistanceM: null } } : c));
@@ -348,7 +371,7 @@ export function App(): JSX.Element {
     dragFrom.current = null;
     orbiting.current = false;
     if (d && !d.moved) {
-      if (camera.dof.enabled) focusAt(e);
+      if (camera.dof.enabled && !motion.showing) focusAt(e);
       return;
     }
     boothRef.current?.setCamera(camera, true);
@@ -379,6 +402,11 @@ export function App(): JSX.Element {
       const d = e.key === '-' || e.key === '_' ? 0.1 : -0.1;
       setCamera({ ...camera, margin: Math.max(-0.5, Math.min(3, camera.margin + d)) });
     }
+  };
+
+  const onWheel = (e: WheelEvent): void => {
+    e.preventDefault();
+    setCamera({ ...camera, margin: Math.max(-0.5, Math.min(3, camera.margin + e.deltaY * 0.001)) });
   };
 
   // Rendering.
@@ -479,13 +507,13 @@ export function App(): JSX.Element {
       <header>
         <h1>Render Booth</h1>
         <label class="button">
-          Open GLB or setup…
+          Open GLB, robot or setup…
           <input
             ref={fileRef}
             type="file"
             class="visually-hidden"
             data-testid="file-input"
-            accept=".glb,.gltf,model/gltf-binary,.json"
+            accept=".glb,.gltf,model/gltf-binary,.zip,.json"
             multiple
             onChange={(e) => {
               void loadFiles(e.currentTarget.files);
@@ -528,7 +556,7 @@ export function App(): JSX.Element {
             {/* Before the canvas so it comes first in the Tab order; it is drawn on top. */}
             {!model && (
               <div class="drop-hint">
-                <p>Drop a GLB exported from Onshape here</p>
+                <p>Drop a GLB from Onshape or a robot zip from cad2ascope here</p>
                 <button type="button" onClick={() => fileRef.current?.click()}>
                   Choose a file…
                 </button>
@@ -537,6 +565,7 @@ export function App(): JSX.Element {
             <canvas
               key={canvasKey}
               ref={canvasRef}
+              hidden={motion.showing}
               data-testid="canvas"
               tabIndex={0}
               role="img"
@@ -546,10 +575,20 @@ export function App(): JSX.Element {
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
-              onWheel={(e) => {
-                e.preventDefault();
-                setCamera({ ...camera, margin: Math.max(-0.5, Math.min(3, camera.margin + e.deltaY * 0.001)) });
-              }}
+              onWheel={onWheel}
+            />
+            <canvas
+              ref={motion.canvasRef}
+              data-testid="motion-canvas"
+              hidden={!motion.showing}
+              tabIndex={0}
+              role="img"
+              aria-label="Motion preview. Drag or use the arrow keys to pick where the camera starts; plus and minus zoom."
+              onKeyDown={onCanvasKey}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onWheel={onWheel}
             />
             {/* Over the picture, so it doesn't change size while a model loads or after a missed click. */}
             <div class="on-picture">
@@ -561,10 +600,18 @@ export function App(): JSX.Element {
                   </p>
                 )}
               </div>
+              <div role="status">
+                {motion.showing && rendering && !prog?.done && (
+                  <p class="note small" data-testid="render-paused">
+                    Your render is paused while Motion {motion.making && tab !== 'Motion' ? 'finishes' : 'is open'}. It carries on after.
+                  </p>
+                )}
+              </div>
               <div role="status">{focusNote && <p class="note small">{focusNote}</p>}</div>
             </div>
           </div>
-          <div class="controls">
+          {motion.showing && <MotionControls motion={motion} />}
+          <div class="controls" hidden={motion.showing}>
             <div class="buttons" role="group" aria-label="Quality">
               {QUALITIES.map((x) => (
                 <button key={x.id} type="button" aria-pressed={x.id === out.quality} onClick={() => setOut({ ...out, quality: x.id })}>
@@ -649,6 +696,7 @@ export function App(): JSX.Element {
                   ))}
                 </select>
               </label>
+              {model?.robot && <p class="small">The render queue can't open a robot zip yet, so it can't make your final render from this one. Save your pictures and videos here.</p>}
               <details class="handoff" data-testid="handoff">
                 <summary>Turning it in: how your final render is made</summary>
                 <ol class="small">
@@ -894,6 +942,9 @@ export function App(): JSX.Element {
             ) : (
               <p>Open a GLB to see its parts here, with the material the booth picked for each one.</p>
             )}
+          </TabPanel>
+          <TabPanel name="Motion" selected={tab}>
+            <MotionSettings motion={motion} />
           </TabPanel>
         </aside>
       </main>
