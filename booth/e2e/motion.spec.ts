@@ -155,13 +155,19 @@ test('a browser that cannot make videos makes a GIF instead', async ({ page }) =
   await expect(page.getByTestId('motion-progress')).toContainText(/about [\d.]+ MB/);
   await expect(page.getByTestId('motion-big')).toHaveCount(0);
 
+  // Everything the progress line says: a fast computer makes a short GIF between two looks at the page.
+  await page.getByTestId('motion-progress').evaluate((e) => {
+    const said: string[] = [];
+    Object.assign(window, { said });
+    new MutationObserver(() => said.push(e.textContent)).observe(e, { subtree: true, childList: true, characterData: true });
+  });
   let moving = 0;
   for (const [kind, name] of [['Moving video', 'robot-moving.gif'], ['Turntable video', 'robot-turntable.gif']] as const) {
     await press(page, kind);
     const download = page.waitForEvent('download');
     await press(page, 'Make GIF');
-    await expect(page.getByTestId('motion-progress')).toContainText(new RegExp(`Frame \\d+ of ${frames}`));
     const file = await download;
+    expect(await page.evaluate(() => (window as unknown as { said: string[] }).said.splice(0).join())).toMatch(new RegExp(`Frame \\d+ of ${frames}`));
     expect(file.suggestedFilename()).toBe(name);
     await expect(page.getByTestId('motion-result')).toContainText(`Saved ${name}`);
     const bytes = readFileSync(await file.path());
@@ -183,8 +189,10 @@ test('a browser that cannot make videos makes a GIF instead', async ({ page }) =
     if (gif.loops !== null) expect([Infinity, -1]).toContain(gif.loops);
   }
 
+  // Long enough that it can't finish first.
+  await page.getByTestId('motion-seconds').fill('20');
   await press(page, 'Make GIF');
-  await expect(page.getByTestId('motion-progress')).toContainText(new RegExp(`Frame \\d+ of ${frames}`));
+  await expect(page.getByTestId('motion-progress')).toContainText(/Frame \d+ of 400/);
   await press(page, 'Cancel');
   await expect(page.getByRole('button', { name: 'Make GIF' })).toBeEnabled();
   await expect(page.getByTestId('motion-result')).toHaveCount(0);
