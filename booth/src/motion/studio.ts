@@ -6,6 +6,7 @@ import type { LoadedModel } from '../model/load';
 import { exportValues } from '../robot/rig';
 import type { EnvironmentState } from '../setup/renderbooth';
 import { VideoMaker, videoConfig, type VideoSize } from './encode';
+import { ColorCount, GifMaker, frameDelays, type Pixels } from './gif';
 import { fitCamera, type FitMoment } from './fit';
 import type { Mechanism } from './mechanisms';
 import { MotionStage, SHUTTER, type Moment, type View } from './stage';
@@ -15,6 +16,8 @@ import { TIMELINE_BAND, drawTimeline } from './timeline';
 /** What to make, with everything the page's settings say about it. */
 export interface Plan {
   readonly kind: 'turntable' | 'moving' | 'range';
+  /** The kind of file, for the two that move. */
+  readonly file: 'mp4' | 'gif';
   readonly size: VideoSize;
   /** Passes averaged per frame. */
   readonly passes: number;
@@ -54,6 +57,18 @@ const GHOST = 0.42;
 const PICTURE_PASSES = 192;
 /** The preview is this wide at most. */
 const PREVIEW_WIDTH = 800;
+/** Hundredths of a second each GIF frame shows. */
+export const GIF_FRAME = 5;
+/** Moments looked at before a GIF is made, spread over it. Each is two frames in a row. */
+const GIF_SAMPLES = 6;
+/** The settings have to stay the same this long before those are drawn. */
+const SETTLED_MS = 500;
+
+/** What was learned from a few of a GIF's frames, before making it. */
+interface GifGuess {
+  readonly frames: Pixels[];
+  palette: Uint8Array | null;
+}
 
 export class MotionStudio {
   private readonly stage: MotionStage;
@@ -75,12 +90,17 @@ export class MotionStudio {
   private previewPasses = 4;
   private lost = false;
   private measured: { key: string; ms: number } | null = null;
+  private guess: GifGuess = { frames: [], palette: null };
+  private changed = 0;
+  /** Where a GIF's frames are drawn, out of sight, because their pixels are read back. */
+  private readonly aside = document.createElement('canvas').getContext('2d', { alpha: false, willReadFrequently: true })!;
 
   /** `canvas`: where frames show on the page. The video is made from the same canvas. */
   constructor(
     readonly canvas: HTMLCanvasElement,
     private readonly onEstimate: (seconds: number) => void,
     private readonly onLost: () => void,
+    private readonly onSize: (bytes: number) => void,
   ) {
     this.stage = new MotionStage(this.gl);
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -99,6 +119,8 @@ export class MotionStudio {
 
   set(look: Look, plan: Plan): void {
     if (this.lost || this.making) return;
+    const was = this.look;
+    if (was && plan === this.plan && was.model === look.model && was.specs === look.specs && was.env === look.env && was.texture === look.texture) return;
     if (!this.look || this.look.model !== look.model || this.look.specs !== look.specs) {
       this.look = null; // if this throws, nothing is left half set
       this.stage.setModel(look.model, look.specs);
@@ -111,6 +133,8 @@ export class MotionStudio {
     this.story = makeStory(plan.kind === 'moving' ? plan.picked : [], plan.seconds);
     if (this.time >= this.story.seconds) this.time = 0;
     this.view = this.fit(plan);
+    this.guess = { frames: [], palette: null };
+    this.changed = performance.now();
     this.stale = true;
     this.wake();
   }
@@ -139,7 +163,8 @@ export class MotionStudio {
     await this.drawing;
     const start = performance.now();
     try {
-      const blob = plan.kind === 'range' ? await this.makeRange(plan, signal, onProgress) : await this.makeVideo(plan, signal, onProgress);
+      const make = plan.kind === 'range' ? this.makeRange : plan.file === 'gif' ? this.makeGif : this.makeVideo;
+      const blob = await make.call(this, plan, signal, onProgress);
       return { blob, seconds: (performance.now() - start) / 1000 };
     } finally {
       this.making = false;
@@ -201,12 +226,12 @@ export class MotionStudio {
     return { view: { ...this.view!, azimuthDeg }, values: rig ? valuesAt(rig, this.story, t) : null };
   }
 
-  private show(plan: Plan, t: number): void {
-    this.ctx.drawImage(this.gl, 0, 0, this.canvas.width, this.canvas.height);
+  private show(plan: Plan, t: number, ctx = this.ctx): void {
+    ctx.drawImage(this.gl, 0, 0, ctx.canvas.width, ctx.canvas.height);
     if (!this.withTimeline(plan)) return;
     const [r, g, b] = this.stage.paper();
     const picture = this.stage.picture();
-    drawTimeline(this.ctx, this.story, t, !picture && 0.3 * r + 0.6 * g + 0.1 * b < 0.45, picture);
+    drawTimeline(ctx, this.story, t, !picture && 0.3 * r + 0.6 * g + 0.1 * b < 0.45, picture);
   }
 
   /** The page's canvas is always the real size; the preview is drawn smaller and stretched over it. */
@@ -226,15 +251,21 @@ export class MotionStudio {
       if (this.last) this.time = (this.time + Math.min(0.25, (now - this.last) / 1000)) % this.story.seconds;
       this.last = now;
     }
-    if (moving || this.stale) {
+    const sample = !this.stale && this.wantsSample(plan) && now - this.changed > SETTLED_MS;
+    if (moving || this.stale || sample) {
+      const draw = moving || this.stale;
       this.stale = false;
-      this.drawing = this.preview(plan, moving).finally(() => {
+      const work = async (): Promise<void> => {
+        if (draw) await this.preview(plan, moving);
+        if (sample && !this.making && !this.lost && this.plan === plan) await this.sampleGif(plan, () => undefined);
+      };
+      this.drawing = work().finally(() => {
         this.drawing = null;
-        if (!this.making && (this.playing || this.stale)) this.wake();
+        if (!this.making && (this.playing || this.stale || this.wantsSample(this.plan))) this.wake();
       });
       return;
     }
-    this.raf = this.playing ? requestAnimationFrame(this.tick) : 0;
+    this.raf = this.playing || this.wantsSample(plan) ? requestAnimationFrame(this.tick) : 0;
   };
 
   private async preview(plan: Plan, moving: boolean): Promise<void> {
@@ -248,7 +279,7 @@ export class MotionStudio {
     } else {
       // A frame that stands still can take its time; one that plays gets what this computer can do.
       const passes = moving ? this.previewPasses : 24;
-      const t = this.time;
+      const t = plan.file === 'gif' ? (Math.floor((this.time * 100) / GIF_FRAME) * GIF_FRAME) / 100 : this.time;
       this.stage.begin();
       this.stage.addPasses(0, passes, passes, () => this.moment(plan, t));
       this.stage.end();
@@ -280,7 +311,7 @@ export class MotionStudio {
       this.stage.setSize(shown.width, shown.height);
       this.measured = { key, ms: ms / 32 };
     }
-    const layers = plan.kind === 'range' ? this.ghosts(plan).length + 1 : this.story.frames;
+    const layers = plan.kind === 'range' ? this.ghosts(plan).length + 1 : plan.file === 'gif' ? frameDelays(plan.seconds, GIF_FRAME).length : this.story.frames;
     const passes = plan.kind === 'range' ? PICTURE_PASSES : plan.passes;
     const frame = plan.kind === 'range' ? 0 : 6; // encoding and drawing
     this.onEstimate((layers * (passes * this.measured.ms + frame)) / 1000);
@@ -327,6 +358,76 @@ export class MotionStudio {
       maker.cancel();
       throw e;
     }
+  }
+
+  // -------------------------------------------------------------------------------------------- GIF
+
+  private wantsSample(plan: Plan | null): boolean {
+    return plan !== null && plan.kind !== 'range' && plan.file === 'gif' && !this.guess.palette && !this.lost;
+  }
+
+  /** One finished frame of a GIF, as pixels. `start` and `length` in seconds. */
+  private async gifFrame(plan: Plan, start: number, length: number, check: () => void): Promise<Pixels> {
+    const { width, height } = plan.size;
+    const { canvas } = this.aside;
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    this.stage.setSize(width, height);
+    this.stage.begin();
+    await this.draw(plan.passes, (s) => this.moment(plan, start + s * SHUTTER * length), check);
+    this.stage.end();
+    this.show(plan, start, this.aside);
+    return this.aside.getImageData(0, 0, width, height).data;
+  }
+
+  /**
+   * Draws one of the sample frames. After the last, picks the GIF's colors, and packs the samples to tell the page
+   * about how big the file will be.
+   */
+  private async sampleGif(plan: Plan, check: () => void): Promise<void> {
+    const guess = this.guess;
+    const { width, height } = plan.size;
+    const delays = frameDelays(plan.seconds, GIF_FRAME);
+    const n = guess.frames.length;
+    const length = GIF_FRAME / 100;
+    const start = (((n >> 1) + 0.5) / GIF_SAMPLES) * plan.seconds + (n & 1) * length;
+    guess.frames.push(await this.gifFrame(plan, start, length, check));
+    if (guess.frames.length < 2 * GIF_SAMPLES) return;
+    const count = new ColorCount();
+    for (const f of guess.frames) count.add(f);
+    guess.palette = count.palette();
+    let first = 0;
+    let later = 0;
+    for (let i = 0; i < guess.frames.length; i += 2) {
+      const gif = new GifMaker(width, height, guess.palette);
+      const empty = gif.size;
+      gif.add(guess.frames[i]!, 1);
+      const one = gif.size;
+      gif.add(guess.frames[i + 1]!, 1);
+      first += (one - empty) / GIF_SAMPLES;
+      later += (gif.size - one) / GIF_SAMPLES;
+    }
+    guess.frames.length = 0;
+    if (guess === this.guess) this.onSize(first + later * (delays.length - 1));
+  }
+
+  private async makeGif(plan: Plan, signal: AbortSignal, onProgress: (p: MakeProgress) => void): Promise<Blob> {
+    const check = (): void => this.check(signal);
+    this.resize(plan.size);
+    while (!this.guess.palette) await this.sampleGif(plan, check);
+    const gif = new GifMaker(plan.size.width, plan.size.height, this.guess.palette);
+    const delays = frameDelays(plan.seconds, GIF_FRAME);
+    const start = performance.now();
+    let at = 0;
+    for (const [k, delay] of delays.entries()) {
+      gif.add(await this.gifFrame(plan, at / 100, delay / 100, check), delay);
+      this.ctx.drawImage(this.aside.canvas, 0, 0);
+      at += delay;
+      check();
+      const each = (performance.now() - start) / 1000 / (k + 1);
+      onProgress({ done: k + 1, total: delays.length, secondsLeft: k < 3 ? null : each * (delays.length - k - 1) });
+    }
+    return gif.finish();
   }
 
   private check(signal: AbortSignal): void {

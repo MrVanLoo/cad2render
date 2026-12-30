@@ -145,6 +145,8 @@ In the **Motion** tab:
   and open that zip in the booth. Then pick **Moving video** or **Range picture**.
 - Check or uncheck what moves, and set the length. **Play preview** shows it before you save.
 - A mechanism with no limits in your CAD starts unchecked, because nobody can tell how far the real one goes.
+- Under **File**, pick **Video (MP4)** or **GIF**. A video looks better and suits slides. A GIF plays by itself, over and
+  over, in places that don't take videos. If the page says your GIF is too big, pick a smaller size or a shorter length.
 - Keep the tab open while it works. Motion uses faster graphics, so the light looks a little different from a render.
 
 ### Transparent PNG (for slides and posters)

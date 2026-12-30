@@ -33,6 +33,32 @@ const drawn = (page: Page): Promise<number> =>
     return n / (d.length / 4);
   });
 
+/** What the browser's own GIF reader makes of a file. Not every browser lists the frames. */
+const readGif = (page: Page, bytes: Buffer): Promise<{ width: number; height: number; dark: number; frames: number | null; loops: number | null; ms: number }> =>
+  page.evaluate(async (base64) => {
+    const data = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const img = new Image();
+    img.src = URL.createObjectURL(new Blob([data], { type: 'image/gif' }));
+    await img.decode();
+    const c = document.createElement('canvas');
+    [c.width, c.height] = [img.naturalWidth, img.naturalHeight];
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 0, c.width, c.height).data;
+    let dark = 0;
+    for (let i = 0; i < px.length; i += 4) if (px[i]! < 235) dark++;
+    let [frames, loops, ms] = [null as number | null, null as number | null, 0];
+    if (typeof ImageDecoder !== 'undefined' && (await ImageDecoder.isTypeSupported('image/gif'))) {
+      const d = new ImageDecoder({ data, type: 'image/gif' });
+      await d.tracks.ready;
+      await d.completed;
+      frames = d.tracks.selectedTrack!.frameCount;
+      loops = d.tracks.selectedTrack!.repetitionCount;
+      for (let i = 0; i < frames; i++) ms += (await d.decode({ frameIndex: i })).image.duration! / 1000;
+    }
+    return { width: c.width, height: c.height, dark: dark / (px.length / 4), frames, loops, ms };
+  }, bytes.toString('base64'));
+
 async function canMakeVideo(page: Page): Promise<boolean> {
   const make = page.getByRole('button', { name: 'Make video' });
   await expect.poll(async () => (await make.isEnabled()) || (await page.getByTestId('motion-blocked').count()) > 0).toBe(true);
@@ -103,13 +129,57 @@ test('a robot from cad2ascope moves, saves a video and a range picture, and send
     await expect(page.getByTestId('motion-result')).toHaveCount(0);
     await expect(page.getByTestId('motion-problem')).toHaveCount(0);
   } else {
-    await expect(page.getByTestId('motion-blocked')).toContainText("This browser can't make videos. Range picture still works here");
+    await expect(page.getByTestId('motion-blocked')).toContainText("This browser can't make videos, but it can make GIFs");
   }
 
   const { name, bytes: head } = await rangePicture(page);
   expect(name).toBe('cad2ascope-Robot_Made_Up-lift-range.png');
   expect([head.readUInt32BE(16), head.readUInt32BE(20)]).toEqual([1920, 1080]);
   expect(await drawn(page)).toBeGreaterThan(0.02);
+  expect(requests).toEqual([]);
+});
+
+test('a browser that cannot make videos makes a GIF instead', async ({ page }) => {
+  skipInCiChromium();
+  await page.addInitScript(() => Reflect.deleteProperty(window, 'VideoEncoder'));
+  const requests = await open(page);
+  await give(page, 'robot.zip', await madeUpRobot());
+  await openTab(page, 'Motion');
+  await expect(page.getByTestId('motion-blocked')).toContainText("This browser can't make videos, but it can make GIFs. Under File, pick GIF.");
+  await expect(page.getByRole('button', { name: 'Make video' })).toBeDisabled();
+  await page.getByTestId('motion-file').selectOption('gif');
+  await expect(page.getByTestId('motion-blocked')).toHaveCount(0);
+  await shortVideo(page);
+  // 20 frames a second, and how big the file will be before it is made.
+  const frames = (FRAMES / 30) * 20;
+  await expect(page.getByTestId('motion-progress')).toContainText(/about [\d.]+ MB/);
+  await expect(page.getByTestId('motion-big')).toHaveCount(0);
+
+  let moving = 0;
+  for (const [kind, name] of [['Moving video', 'robot-moving.gif'], ['Turntable video', 'robot-turntable.gif']] as const) {
+    await press(page, kind);
+    const download = page.waitForEvent('download');
+    await press(page, 'Make GIF');
+    await expect(page.getByTestId('motion-progress')).toContainText(new RegExp(`Frame \\d+ of ${frames}`));
+    const file = await download;
+    expect(file.suggestedFilename()).toBe(name);
+    await expect(page.getByTestId('motion-result')).toContainText(`Saved ${name}`);
+    const gif = await readGif(page, readFileSync(await file.path()));
+    console.log(`motion ${test.info().project.name}: ${name} ${JSON.stringify(gif)}`);
+    expect([gif.width, gif.height]).toEqual([640, 360]);
+    expect(gif.dark).toBeGreaterThan(0.02);
+    // The model is bigger in the turntable, so this is not the moving one again, although Make was clicked at once.
+    if (kind === 'Turntable video') expect(gif.dark).toBeGreaterThan(2 * moving);
+    else moving = gif.dark;
+    if (gif.frames !== null) expect([gif.frames, gif.loops, Math.round(gif.ms)]).toEqual([frames, Infinity, (FRAMES / 30) * 1000]);
+  }
+
+  await press(page, 'Make GIF');
+  await expect(page.getByTestId('motion-progress')).toContainText(new RegExp(`Frame \\d+ of ${frames}`));
+  await press(page, 'Cancel');
+  await expect(page.getByRole('button', { name: 'Make GIF' })).toBeEnabled();
+  await expect(page.getByTestId('motion-result')).toHaveCount(0);
+  await expect(page.getByTestId('motion-problem')).toHaveCount(0);
   expect(requests).toEqual([]);
 });
 
@@ -152,7 +222,7 @@ test('a video encoder that never answers ends in a message, and the range pictur
   await expect(page.getByTestId('motion-problem')).toHaveCount(0);
 
   await press(page, 'Make video');
-  await expect(page.getByTestId('motion-problem')).toContainText('This browser stopped partway through the video, so nothing was saved. Range picture still works here');
+  await expect(page.getByTestId('motion-problem')).toContainText('This browser stopped partway through the video, so nothing was saved. GIFs still work here: under File, pick GIF. Range picture works too.');
   await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
   expect((await rangePicture(page)).name).toBe('robot-lift-range.png');
 });

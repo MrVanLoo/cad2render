@@ -26,6 +26,18 @@ const SIZES = [
   { id: 'square', label: '1080 × 1080, square', width: 1080, height: 1080 },
 ] as const;
 
+const FILES = [
+  { id: 'mp4', label: 'Video (MP4)' },
+  { id: 'gif', label: 'GIF' },
+] as const;
+
+const GIF_SIZES = [
+  { id: 'small', label: '480 × 270, smaller file', width: 480, height: 270 },
+  { id: 'medium', label: '640 × 360', width: 640, height: 360 },
+  { id: 'large', label: '800 × 450, bigger file', width: 800, height: 450 },
+  { id: 'square', label: '480 × 480, square', width: 480, height: 480 },
+] as const;
+
 const SHADOWS = [
   { id: 'soft', label: 'Soft (best)', passes: 64 },
   { id: 'fast', label: 'Rougher (2 to 3 times faster)', passes: 24 },
@@ -33,6 +45,9 @@ const SHADOWS = [
 
 /** Longer than this, the page suggests a faster choice. */
 const LONG_S = 300;
+
+/** Bytes. Above this, the page warns that a GIF is big. */
+const BIG_GIF = 10e6;
 
 export interface MotionInput {
   readonly open: boolean;
@@ -68,7 +83,10 @@ export function useMotion(input: MotionInput) {
   const [positions, setPositions] = useState(6);
   const [length, setLength] = useState<number | null>(null);
   const [timeline, setTimeline] = useState(true);
-  const [sizeId, setSizeId] = useState<string>('720');
+  const [file, setFile] = useState<Plan['file']>('mp4');
+  const [videoSize, setVideoSize] = useState<string>('720');
+  const [gifSize, setGifSize] = useState<string>('medium');
+  const [bytes, setBytes] = useState<number | null>(null);
   const [shadows, setShadows] = useState<string>('soft');
   const [playing, setPlaying] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [estimate, setEstimate] = useState<number | null>(null);
@@ -101,13 +119,17 @@ export function useMotion(input: MotionInput) {
   const kind: Plan['kind'] = robot ? picked : 'turntable';
   const moving = mechanisms.filter(isOn);
   const seconds = length ?? (kind === 'moving' ? defaultSeconds(moving) : 8);
-  const size = SIZES.find((s) => s.id === sizeId) ?? SIZES[0];
+  const gif = kind !== 'range' && file === 'gif';
+  const sizes = gif ? GIF_SIZES : SIZES;
+  const sizeId = gif ? gifSize : videoSize;
+  const size = sizes.find((s) => s.id === sizeId) ?? sizes[0];
   const still = outputPreset(outputId);
   const pickedKey = moving.map((m) => m.id).join();
 
   const plan = useMemo<Plan>(
     () => ({
       kind,
+      file,
       size: kind === 'range' ? { width: still.width, height: still.height } : { width: size.width, height: size.height },
       passes: SHADOWS.find((s) => s.id === shadows)?.passes ?? 64,
       seconds,
@@ -116,10 +138,13 @@ export function useMotion(input: MotionInput) {
       positions,
       camera: { azimuthDeg: camera.azimuthDeg, elevationDeg: camera.elevationDeg, focalLengthMm: camera.focalLengthMm, margin: camera.margin },
     }),
-    [model, kind, size, still, shadows, seconds, pickedKey, rangedOne, timeline, positions, camera.azimuthDeg, camera.elevationDeg, camera.focalLengthMm, camera.margin],
+    [model, kind, file, size, still, shadows, seconds, pickedKey, rangedOne, timeline, positions, camera.azimuthDeg, camera.elevationDeg, camera.focalLengthMm, camera.margin],
   );
   // What was made no longer matches the settings.
-  useEffect(() => setResult(null), [plan, specs, env]);
+  useEffect(() => {
+    setResult(null);
+    setBytes(null);
+  }, [plan, specs, env]);
 
   useEffect(() => {
     if (!input.open || canVideo !== null) return;
@@ -133,7 +158,7 @@ export function useMotion(input: MotionInput) {
     try {
       studio.current ??= new MotionStudio(canvasRef.current, setEstimate, () => {
         setProblem('Motion stopped: your graphics chip ran out of room or was busy. Reload the page and open your model again. A smaller size may help.');
-      });
+      }, setBytes);
       studio.current.set({ model, specs, env, texture }, plan);
       setReady(true);
     } catch (e) {
@@ -156,7 +181,7 @@ export function useMotion(input: MotionInput) {
 
   const make = async (): Promise<void> => {
     const s = studio.current;
-    if (!s || making) return;
+    if (!s || making || !model || !texture) return;
     const control = new AbortController();
     stop.current = control;
     setProblem(null);
@@ -164,14 +189,16 @@ export function useMotion(input: MotionInput) {
     setProgress(null);
     setMaking(true);
     try {
+      // The page tells the studio about a change a moment later. Clicking at once must not make the one before.
+      s.set({ model, specs, env, texture }, plan);
       const made = await s.make(control.signal, setProgress);
       const stem = fileName?.replace(/\.(glb|gltf|zip)$/i, '').trim() || 'model';
-      const name = kind === 'range' ? `${stem}-${(rangedOne?.label ?? 'range').replaceAll(' ', '-')}-range.png` : `${stem}-${kind}.mp4`;
+      const name = kind === 'range' ? `${stem}-${(rangedOne?.label ?? 'range').replaceAll(' ', '-')}-range.png` : `${stem}-${kind}.${file}`;
       download(made.blob, name);
       setResult({ name, blob: made.blob, text: `Saved ${name} (${(made.blob.size / 1e6).toFixed(1)} MB). It took ${formatEstimate(made.seconds).replace(/^about /, '')}.` });
     } catch (e) {
-      if (e instanceof EncoderStopped) setProblem(`This browser stopped partway through the video, so nothing was saved. ${robot ? 'Range picture still works here, and so do' : 'You can still make'} the pictures in the other tabs. For videos, open the booth in Chrome.`);
-      else if (!(e instanceof Cancelled)) setProblem(`Motion couldn't finish: ${e instanceof Error ? e.message : String(e)}. Try a smaller size or a shorter video.`);
+      if (e instanceof EncoderStopped) setProblem(`This browser stopped partway through the video, so nothing was saved. GIFs still work here: under File, pick GIF. ${robot ? 'Range picture works too. ' : ''}For videos, open the booth in Chrome.`);
+      else if (!(e instanceof Cancelled)) setProblem(`Motion couldn't finish: ${e instanceof Error ? e.message : String(e)}. Try a smaller size or a shorter ${kind === 'range' || !gif ? 'video' : 'GIF'}.`);
     } finally {
       setMaking(false);
       setProgress(null);
@@ -180,7 +207,7 @@ export function useMotion(input: MotionInput) {
 
   const story = makeStory(plan.picked, seconds);
   return {
-    ...{ canvasRef, showing, robot, kind, setKind: setPicked, mechanisms, isOn, moving, limited, rangedOne, setRanged, positions, setPositions, seconds, setLength, timeline, setTimeline, sizeId: size.id, setSizeId, shadows, setShadows, playing, setPlaying, estimate, progress, making, ready, result, problem, canVideo, make, story, download, model },
+    ...{ canvasRef, showing, robot, kind, setKind: setPicked, mechanisms, isOn, moving, limited, rangedOne, setRanged, positions, setPositions, seconds, setLength, timeline, setTimeline, file, setFile, gif, bytes, sizes, sizeId: size.id, setSizeId: gif ? setGifSize : setVideoSize, shadows, setShadows, playing, setPlaying, estimate, progress, making, ready, result, problem, canVideo, make, story, download, model },
     setOn: (m: Mechanism, v: boolean) => setOn((o) => ({ ...o, [m.id]: v })),
     cancel: () => stop.current?.abort(),
   };
@@ -190,14 +217,16 @@ export type Motion = ReturnType<typeof useMotion>;
 /** Whether there is something to make, and if not, why. */
 function blocked(m: Motion): string | null {
   if (m.kind === 'range') return m.rangedOne ? null : 'No mechanism on this robot has limits, so there is no range to show. Add limits to its mates in Onshape, then make the model again.';
-  if (m.canVideo === false) return m.robot ? "This browser can't make videos. Range picture still works here, and so do the pictures in the other tabs. For videos, open the booth in Chrome." : "This browser can't make videos. The pictures in the other tabs still work. For videos, open the booth in Chrome.";
+  if (!m.gif && m.canVideo === false) return "This browser can't make videos, but it can make GIFs. Under File, pick GIF. For videos, open the booth in Chrome.";
   if (m.kind === 'moving' && m.moving.length === 0) return 'Pick at least one mechanism to move.';
   return null;
 }
 
+const megabytes = (bytes: number): string => `${bytes < 9.5e6 ? Math.max(0.1, bytes / 1e6).toFixed(1) : Math.round(bytes / 1e6)} MB`;
+
 /** Under the picture, in place of Render and Save PNG. */
 export function MotionControls({ motion: m }: { motion: Motion }): JSX.Element {
-  const what = m.kind === 'range' ? 'picture' : 'video';
+  const what = m.kind === 'range' ? 'picture' : m.gif ? 'GIF' : 'video';
   const stopped = blocked(m);
   const p = m.progress;
   return (
@@ -228,7 +257,7 @@ export function MotionControls({ motion: m }: { motion: Motion }): JSX.Element {
         <span>
           {m.making
             ? p
-              ? `${what === 'video' ? 'Frame' : 'Position'} ${p.done} of ${p.total}${p.secondsLeft === null ? '' : ` · ${formatSeconds(p.secondsLeft)}`}`
+              ? `${what === 'picture' ? 'Position' : 'Frame'} ${p.done} of ${p.total}${p.secondsLeft === null ? '' : ` · ${formatSeconds(p.secondsLeft)}`}`
               : 'Starting…'
             : m.result
               ? 'done'
@@ -236,7 +265,7 @@ export function MotionControls({ motion: m }: { motion: Motion }): JSX.Element {
                 ? ''
                 : m.estimate === null
                   ? 'Working out the time…'
-                  : `Takes ${formatEstimate(m.estimate)} on this computer`}
+                  : `Takes ${formatEstimate(m.estimate)} on this computer${m.gif && m.bytes !== null ? ` · about ${megabytes(m.bytes)}` : ''}`}
         </span>
         <span role="status" class="visually-hidden">
           {m.making ? `Making the ${what}.` : ''}
@@ -328,10 +357,21 @@ export function MotionSettings({ motion: m }: { motion: Motion }): JSX.Element {
       {!range && (
         <>
           <label>
+            File
+            <select data-testid="motion-file" value={m.file} onChange={(e) => m.setFile(e.currentTarget.value === 'gif' ? 'gif' : 'mp4')}>
+              {FILES.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {m.gif && <p class="small">A GIF plays by itself, over and over, in places that don't take videos. It has fewer colors than a video, and a smaller picture.</p>}
+          <label>
             Length {m.seconds} seconds
             <input type="range" data-testid="motion-seconds" min={SECONDS.min} max={SECONDS.max} step={1} value={m.seconds} aria-valuetext={`${m.seconds} seconds`} onInput={(e) => m.setLength(Number(e.currentTarget.value))} />
           </label>
-          {shortestMove(m.story) < SHORT_MOVE_S && m.kind === 'moving' && <p class="small">That's quick: under {SHORT_MOVE_S} seconds for some mechanisms. A longer video is easier to follow.</p>}
+          {shortestMove(m.story) < SHORT_MOVE_S && m.kind === 'moving' && <p class="small">That's quick: under {SHORT_MOVE_S} seconds for some mechanisms. A longer {m.gif ? 'GIF' : 'video'} is easier to follow.</p>}
           {m.kind === 'moving' && (
             <label class="check">
               <input type="checkbox" checked={m.timeline} onChange={(e) => m.setTimeline(e.currentTarget.checked)} />
@@ -340,8 +380,8 @@ export function MotionSettings({ motion: m }: { motion: Motion }): JSX.Element {
           )}
           <label>
             Size
-            <select value={m.sizeId} onChange={(e) => m.setSizeId(e.currentTarget.value)}>
-              {SIZES.map((s) => (
+            <select data-testid="motion-size" value={m.sizeId} onChange={(e) => m.setSizeId(e.currentTarget.value)}>
+              {m.sizes.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.label}
                 </option>
@@ -358,7 +398,12 @@ export function MotionSettings({ motion: m }: { motion: Motion }): JSX.Element {
               ))}
             </select>
           </label>
-          {!m.making && m.estimate !== null && m.estimate > LONG_S && !stopped && <p class="note small">That's a long wait on this computer. Try rougher shadows, 1280 × 720 or a shorter video.</p>}
+          {!m.making && m.estimate !== null && m.estimate > LONG_S && !stopped && <p class="note small">That's a long wait on this computer. Try rougher shadows, a smaller size or a shorter {m.gif ? 'GIF' : 'video'}.</p>}
+          {m.gif && !m.making && m.bytes !== null && m.bytes > BIG_GIF && !stopped && (
+            <p class="note small" data-testid="motion-big">
+              This GIF will be about {megabytes(m.bytes)}, which is too big for some sites. For a smaller file, pick a smaller size or a shorter length, or pick Video (MP4).
+            </p>
+          )}
         </>
       )}
       <p class="small">

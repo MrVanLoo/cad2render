@@ -368,7 +368,7 @@ The booth is a static single-page app that path traces on the student's own GPU.
 5. **Camera.** View preset buttons, orbit, focal length, framing margin, and optional depth of field focused by clicking a point.
 6. **Render.** Quality presets are Draft at 64 samples, Good at 256, and Final at 1024. Pick an output preset, watch a progress bar with samples and time left, then save the PNG.
 7. **Save the setup.** Export a `.renderbooth.json` holding overrides, camera, environment, and output. After a design change, the student re-exports the GLB, loads it with this file, and the booth reapplies everything by part key. Students can keep this file in their Onshape document by uploading it through the UI, at no API cost. The booth names the file after the loaded GLB (`Rivera-Gearbox.glb` → `Rivera-Gearbox.renderbooth.json`), so the queue pairs the two without the student renaming anything.
-8. **Motion.** Added 2026-12-29 (ADR 0012). The Motion tab saves a turntable video, a video of a cad2ascope robot's mechanisms moving, or a picture of one mechanism's range. It uses ordinary three.js graphics, not the path tracer.
+8. **Motion.** Added 2026-12-29 (ADR 0012). The Motion tab saves a turntable video or GIF, a video or GIF of a cad2ascope robot's mechanisms moving, or a picture of one mechanism's range. It uses ordinary three.js graphics, not the path tracer.
 
 ### Rendering details
 
