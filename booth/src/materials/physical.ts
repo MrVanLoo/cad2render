@@ -1,7 +1,7 @@
 // Builds three.js MeshPhysicalMaterial settings from the library's PBR values (docs/plan.md,
 // Component B, "Rendering details"). materialSpec() is pure so Vitest covers it; buildMaterial()
 // turns a spec into a three.js material.
-import { Color, LinearSRGBColorSpace, MeshPhysicalMaterial, SRGBColorSpace } from 'three';
+import { Color, DoubleSide, LinearSRGBColorSpace, MeshPhysicalMaterial, SRGBColorSpace } from 'three';
 import type { Rgb } from '../generated/materials';
 import { family, level, renderColor, type MaterialChoice } from './library';
 import { roughnessFactor, tintFactor, woodSet } from './wood';
@@ -114,9 +114,15 @@ function srgb(rgb: Rgb): Color {
   return new Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, SRGBColorSpace);
 }
 
+/**
+ * Every surface is drawn from both sides. cad2ascope's simplified shapes can dent a thin tube until its inside wall
+ * pokes through. One-sided, that wall lets the camera look into the closed tube, where no light gets in: a black
+ * patch. The tracers already treat clear materials as two-sided, whatever `side` says.
+ */
 export function buildMaterial(spec: MaterialSpec): MeshPhysicalMaterial {
   const m = new MeshPhysicalMaterial({
     name: spec.name,
+    side: DoubleSide,
     color: srgb(spec.color),
     metalness: spec.metalness,
     roughness: spec.roughness,
