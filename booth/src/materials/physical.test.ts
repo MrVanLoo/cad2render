@@ -1,3 +1,4 @@
+import { DoubleSide } from 'three';
 import { describe, expect, it } from 'vitest';
 import { LIBRARY, PALETTE } from '../generated/materials';
 import { resolve, srgb8ToFactor } from '../resolver/resolve';
@@ -15,6 +16,8 @@ describe('materialSpec', () => {
           expect(spec.metalness).toBe(fam.pbr.metalness);
           expect(spec.roughness).toBe(fam.pbr.roughness);
           expect(() => buildMaterial(spec)).not.toThrow();
+          // One-sided, a dented tube has black patches where its inside wall pokes through.
+          expect(buildMaterial(spec).side).toBe(DoubleSide);
         }
       }
     }
