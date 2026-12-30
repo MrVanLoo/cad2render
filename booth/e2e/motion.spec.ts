@@ -182,11 +182,12 @@ test('a browser that cannot make videos makes a GIF instead', async ({ page }) =
     if (kind === 'Turntable video') expect(gif.dark).toBeGreaterThan(2 * moving);
     else moving = gif.dark;
     if (gif.frames !== null) expect([gif.frames, gif.loops, Math.round(gif.ms)]).toEqual([frames, expect.any(Number), (FRAMES / 30) * 1000]);
-    // Browsers say "for ever" as Infinity, or as -1 (WebKit). The same file set to stop shows the difference.
+    // For ever is Infinity, but -1 in Playwright's WebKit, which passes on its own number for it
+    // (RepetitionCountInfinite). The same file set to stop shows the difference.
     const stops = Buffer.from(bytes);
     stops.writeUInt16LE(3, loop);
     console.log(`motion ${test.info().project.name}: for ever = ${String(gif.loops)}, 3 more times = ${String((await readGif(page, stops)).loops)}`);
-    if (gif.loops !== null) expect([Infinity, -1]).toContain(gif.loops);
+    if (gif.loops !== null) expect(test.info().project.name.startsWith('webkit') ? [Infinity, -1] : [Infinity]).toContain(gif.loops);
   }
 
   // Long enough that it can't finish first.
