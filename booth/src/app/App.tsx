@@ -40,6 +40,7 @@ function rendererPrefFromUrl(): 'auto' | 'webgl' {
 const CAD2_TOOLS = [
   { name: 'cad2ascope', url: 'https://ascope.cad2tools.org' },
   { name: 'cad2mosim-mod', url: 'https://mosim.cad2tools.org' },
+  { name: 'cad2wireframe', url: 'https://wireframe.cad2tools.org' },
 ] as const;
 
 const RENDERER_LABEL: Record<RendererKind, string> = { webgpu: 'WebGPU', webgl: 'WebGL' };
