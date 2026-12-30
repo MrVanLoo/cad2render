@@ -9,6 +9,7 @@ import { normalize, PROVISIONAL_RULES, type NormalizeResult } from '../glb/norma
 import type { UpAxis } from '../glb/up-axis';
 import { preloadWoodTextures } from '../materials/wood';
 import { LIBRARY } from '../generated/materials';
+import type { Robot } from '../robot/load';
 import { partColor, resolve } from '../resolver/resolve';
 import { applyWoodCoords } from '../uv/wood-geometry';
 import { partKey, type PartInfo, type PrimitiveInfo } from './parts';
@@ -22,6 +23,8 @@ export interface LoadedModel {
   /** Bounding box in the presets frame (Z up). */
   readonly box: Box3Like;
   readonly normalize: NormalizeResult;
+  /** A robot from cad2ascope (robot/load.ts), whose mechanisms Motion can move. */
+  readonly robot?: Robot;
 }
 
 interface GltfJson {
@@ -56,22 +59,36 @@ function vec(v: { x: number; y: number; z: number }): Vec3 {
   return [v.x, v.y, v.z];
 }
 
+/** One parsed GLB, already placed under the model's root. `prefix` goes before its part names. */
+export interface ModelFile {
+  readonly gltf: GLTF;
+  readonly prefix: string;
+}
+
+export { parseGlb };
+
 /**
  * `up` is the student's up-axis override. Changing it means loading again: part boxes, hash keys,
  * and wood coordinates are all measured in the turned frame, as the render queue measures them.
  */
 export async function loadGlb(input: Uint8Array, up: UpAxis = 'auto'): Promise<LoadedModel> {
-  const bytes = await mergePrimitivesPerPart(input);
-  const gltf = await parseGlb(bytes);
-  const root = gltf.scene;
+  const gltf = await parseGlb(await mergePrimitivesPerPart(input));
+  return buildModel(gltf.scene, [{ gltf, prefix: '' }], up);
+}
+
+/** Turns `root` upright, puts it on the floor, and works out its parts and their materials. */
+export async function buildModel(root: Object3D, files: readonly ModelFile[], up: UpAxis): Promise<LoadedModel> {
   const norm = normalize(root, PROVISIONAL_RULES, up);
-  const json = gltf.parser.json as GltfJson;
-  const assoc = gltf.parser.associations;
 
   const meshes: Mesh[] = [];
-  root.traverse((o) => {
-    if (o instanceof Mesh) meshes.push(o);
-  });
+  const fileOf = new Map<Mesh, ModelFile>();
+  for (const file of files) {
+    file.gltf.scene.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      meshes.push(o);
+      fileOf.set(o, file);
+    });
+  }
 
   interface Group {
     node: Object3D | null;
@@ -82,11 +99,15 @@ export async function loadGlb(input: Uint8Array, up: UpAxis = 'auto'): Promise<L
   const groups = new Map<Object3D | Mesh, Group>();
 
   meshes.forEach((mesh, index) => {
+    const { gltf, prefix } = fileOf.get(mesh)!;
+    const json = gltf.parser.json as GltfJson;
+    const assoc = gltf.parser.associations;
     // The part is the nearest object (the mesh itself or an ancestor) that is a glTF node.
     let node: Object3D | null = mesh;
     while (node && assoc.get(node)?.nodes === undefined) node = node.parent;
     const nodeIndex = node ? assoc.get(node)?.nodes : undefined;
-    const name = nodeIndex !== undefined ? (json.nodes?.[nodeIndex]?.name ?? '') : mesh.name;
+    const own = nodeIndex !== undefined ? (json.nodes?.[nodeIndex]?.name ?? '') : mesh.name;
+    const name = own === '' ? own : prefix + own;
 
     const ref = assoc.get(mesh);
     const matIndex = ref?.meshes !== undefined && ref.primitives !== undefined ? json.meshes?.[ref.meshes]?.primitives?.[ref.primitives]?.material : undefined;

@@ -24,7 +24,7 @@ const READS_VERSIONS: readonly unknown[] = [1, 2];
  * without the student renaming anything. With no model loaded it falls back to a dated name.
  */
 export function setupFileName(glbName: string | null, stamp: string): string {
-  const stem = glbName?.replace(/\.(glb|gltf)$/i, '').trim();
+  const stem = glbName?.replace(/\.(glb|gltf|zip)$/i, '').trim();
   return stem ? `${stem}.renderbooth.json` : `setup-${stamp}.renderbooth.json`;
 }
 

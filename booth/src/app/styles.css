@@ -122,8 +122,8 @@ canvas.focus-pick { cursor: crosshair; }
 .notes-list .check-this { padding: 6px 9px; border: 3px solid var(--ink); }
 
 /* Settings */
-.tabs { display: grid; grid-template-columns: repeat(5, auto); border-block: 2px solid var(--ink); }
-.tabs button { padding: 9px 4px; border: 0; }
+.tabs { display: grid; grid-template-columns: repeat(6, auto); border-block: 2px solid var(--ink); }
+.tabs button { padding: 9px 3px; border: 0; }
 .tabs button:focus-visible { outline-offset: -5px; }
 .tabs button[aria-selected='true'] { background: var(--spot); color: var(--on-spot); font-weight: 600; }
 .tabs button[aria-selected='true']:focus-visible { outline-color: var(--on-spot); }
@@ -136,6 +136,14 @@ aside label.check { display: flex; align-items: center; gap: 8px; }
 .handoff ol { margin: 4px 0 0; padding-left: 18px; }
 .handoff li { margin-bottom: 4px; }
 .handoff code { font: inherit; font-weight: 600; overflow-wrap: anywhere; }
+
+/* Motion */
+.movers { margin: 8px 0 12px; }
+.movers h3 { margin: 0; font: inherit; font-weight: 600; }
+.mover { padding: 6px 0; border-top: 1px solid var(--ink); }
+.mover:first-of-type { margin-top: 6px; }
+aside .mover label.check { margin: 0; font-weight: 600; }
+.mover p { margin-left: 28px; }
 
 /* Parts. Each row of the table is a block, to fit the column: name, then material and why, then
    the override. The column headings are there for screen readers (roles in PartList.tsx). */

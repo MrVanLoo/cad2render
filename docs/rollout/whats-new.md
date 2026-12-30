@@ -6,6 +6,11 @@ For students and teachers. The version is at the top of the booth, next to **Sav
 
 Not online yet.
 
+- **Make videos.** The new **Motion** tab turns your model on a turntable and saves an MP4 for your slides.
+- **Watch your robot move.** Build your robot at [cad2ascope](https://ascope.cad2tools.org), click **Download the
+  model (zip)**, and open that zip in the booth. The **Motion** tab moves each mechanism in turn between the limits in
+  your CAD, or draws one mechanism in several positions at once. It uses faster graphics than **Render**, so the
+  light looks a little different. Use Chrome to make videos.
 - **Clear plastic is no longer black on computers without WebGPU.** It could come out solid black until you
   reloaded the page. You don't need to reload anymore.
 - **Anodized and painted metal have their clear coat back on computers without WebGPU.** They were a little duller there.

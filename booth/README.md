@@ -416,6 +416,32 @@ fail, the student sees why instead of a blank preview (`src/render/failure.ts`):
 `?gpulimits=default` keeps WebGPU's default limits, to reproduce the failure; the e2e test "a
 model too big for the GPU says so" uses it (Chrome with WebGPU only, so not in CI).
 
+## Motion
+
+The Motion tab makes a turntable video, a video of a robot's mechanisms moving, or a picture of one mechanism's
+range ([ADR 0012](../docs/adr/0012-motion-in-the-booth.md)). A GLB gets the turntable only.
+
+| File | What it does |
+| --- | --- |
+| `src/robot/zip.ts`, `load.ts` | Opens cad2ascope's zip with the browser's own unzipping |
+| `src/robot/rig.ts` | The motion math, checked against cad2ascope (`vectors/poses.json`, written by `vectors/make_poses.py`) |
+| `src/motion/mechanisms.ts` | What can move, and why something is left out |
+| `src/motion/story.ts`, `fit.ts`, `timeline.ts` | What moves when, how far back the camera sits, the timeline |
+| `src/motion/stage.ts` | Draws a frame: many passes, averaged |
+| `src/motion/studio.ts` | The preview, making a video or picture, and the time estimate |
+| `src/motion/encode.ts`, `mp4.ts` | H.264 from the browser, packed as MP4 |
+
+- `stage.ts` changes three pieces of three.js's shaders by replacing text. A unit test fails if an update moves them.
+- **Crumpled tubes** come from cad2ascope, which simplifies a robot to about 300,000 triangles. For a cleaner model,
+  open `advantagescope.yaml` from the zip in a text editor. Under `mesh:`, set `triangle_budget: 1400000` and
+  `min_part_size_mm: 2`. Then build again at https://ascope.cad2tools.org with that file as the config. The Demo Robot
+  went from 299,510 to 1,122,794 triangles with those two and no excluded names.
+- Playwright's Chromium and WebKit may have no H.264 encoder. There, `e2e/motion.spec.ts` checks the message and the
+  range picture. `--project=chrome-webgpu` on a Mac makes a full-length video; on CI it is 12 frames, because
+  drawing without a graphics chip takes seconds a frame.
+- An encoder that gives nothing back for 20 seconds counts as stopped (`QUIET_MS` in `encode.ts`). The page says
+  so and offers the range picture. A slow one is waited for.
+
 ## Lighting
 
 **Lighting** tab (ADR 0009, `src/scene/lighting.ts`):
@@ -600,10 +626,10 @@ What is covered and checked automatically:
   in the log.
 - **Names.** Every control has a label: selects, checkboxes, sliders (with `aria-valuetext` such as
   "50 mm"), the aperture (f-stop) select, the color input, the progress bar, the file input
-  ("Open GLB or setup…"), and the part list's family, tint and brightness selects, which name
+  ("Open GLB, robot or setup…"), and the part list's family, tint and brightness selects, which name
   their part ("Tint for Base plate"). "All this color" and "Reset" are described by their part's
   name. The quality, view and theme buttons are labeled groups with `aria-pressed`.
-- **Keyboard.** The file input is visually hidden but focusable inside its "Open GLB or setup…"
+- **Keyboard.** The file input is visually hidden but focusable inside its "Open GLB, robot or setup…"
   label, which shows the focus ring. Before a model is loaded, the drop zone has a "Choose a
   file…" button. The canvas is focusable: arrow keys orbit 15° per press, + and − change the
   margin. Depth of field focuses on the model center by default, so clicking the canvas to focus
@@ -626,7 +652,7 @@ What is covered and checked automatically:
 Still a human step for Bill (VoiceOver in Chrome on a Mac, Command-F5 to turn it on):
 
 - Tab through the whole page in Chrome and check the order and the focus ring.
-- Open a GLB with the keyboard only (Open GLB or setup…, then the file dialog), and check that
+- Open a GLB with the keyboard only (Open GLB, robot or setup…, then the file dialog), and check that
   VoiceOver reads "Preparing model…", any notes, and an error for a bad file.
 - Start a Draft render and check that VoiceOver says "Rendering" once and the done message once,
   without reading every sample.
