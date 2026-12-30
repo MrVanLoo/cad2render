@@ -23,7 +23,9 @@ Online now. The version at the top of the booth still says 0.3.1.
 - **A shorter parts list.** A part from Onshape's robot export gets one row for each color in the **Parts** tab, not one
   for each face. A pulley went from 716 rows to 1.
 - **No more black patches on robots.** Pictures of a robot from cad2ascope could have black triangles on its frame tubes.
-  The tubes can still look a little dented, because the robot's shapes are simplified.
+- **Robots with smooth tubes.** Tubes used to look dented, because cad2ascope simplified the robot a lot. It keeps more
+  detail now. If you saved a robot zip before December 30, build it again at cad2ascope. To see small holes too, check
+  **Export at full quality** there.
 
 ## 0.3.1
 

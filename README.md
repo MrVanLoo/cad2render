@@ -1,8 +1,30 @@
 # cad2render
 
-Realistic renders of Onshape CAD for a high school engineering class. cad2render was called
-Onshape Render Kit until December 2026, and it is one of the cad2 tools, with
-[cad2ascope](https://github.com/FRC1076/cad2ascope). It has three parts:
+Realistic pictures and videos of Onshape CAD, made in your web browser.
+
+**Use it at https://render.cad2tools.org.** There is nothing to install, and no account. It works best in
+Chrome. Your CAD never leaves your computer.
+
+## Make a picture or a video
+
+1. In Onshape, right-click the tab of your part or assembly and choose **Export**. Pick **GLB** at **Medium**
+   resolution.
+2. Drop the file on the page. In the **Parts** tab, pick a material for each part.
+3. Turn the model until you like the view. Pick a quality, click **Render**, wait for the bar to fill, and click
+   **Save PNG**.
+4. For a video or a GIF of your model turning, open the **Motion** tab.
+
+**To make a robot's mechanisms move,** build the robot at https://ascope.cad2tools.org, click **Download the model
+(zip)**, and open that zip here. The **Motion** tab then makes a video or a GIF of each mechanism moving, or one
+picture that shows how far a mechanism goes.
+
+The [student handout](docs/rollout/student-handout.md) goes through every tab, and
+[What's new](docs/rollout/whats-new.md) lists the latest changes.
+
+## What is in this repo
+
+cad2render was made for a high school engineering class. It was called Onshape Render Kit until December 2026, and
+it is one of the [cad2 tools](https://cad2tools.org). It has three parts:
 
 - **Render Prep** (`featurescript/`): custom Onshape features that tag parts with render materials.
 - **Render Booth** (`booth/`): a static web app that path traces in the student's browser.
@@ -44,3 +66,8 @@ packages, and the render queue's `uv.lock`. They run the same CI checks as any p
 and must pass them, and Bill merges them. three, three-gpu-pathtracer and three-mesh-bvh 0.10+ are pinned
 and updated by hand, as is Blender (ADR 0003). CI also audits dependencies and fails on high or
 critical advisories. Details: `docs/dependencies.md`.
+
+## AI assistance
+
+cad2render was built by Bill Van Loo using [Claude Code](https://claude.com/claude-code). It is released under an
+[MIT license](LICENSE). Please don't use cad2render if you're uncomfortable using tools built with AI assistance.

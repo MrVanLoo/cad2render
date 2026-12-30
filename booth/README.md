@@ -433,10 +433,11 @@ range ([ADR 0012](../docs/adr/0012-motion-in-the-booth.md)). A GLB gets the turn
 | `src/motion/gif.ts` | Picks a GIF's colors and writes the file |
 
 - `stage.ts` changes three pieces of three.js's shaders by replacing text. A unit test fails if an update moves them.
-- **Crumpled tubes** come from cad2ascope, which simplifies a robot to about 300,000 triangles. For a cleaner model,
-  open `advantagescope.yaml` from the zip in a text editor. Under `mesh:`, set `triangle_budget: 1400000` and
-  `min_part_size_mm: 2`. Then build again at https://ascope.cad2tools.org with that file as the config. The Demo Robot
-  went from 299,510 to 1,122,794 triangles with those two and no excluded names.
+- **Dented tubes** come from a robot zip made before December 30, 2026, or by cad2ascope 0.9.0 or older. Those stop at
+  300,000 triangles. Build the robot again at https://ascope.cad2tools.org, which now keeps up to 500,000. For small
+  holes too, check **Export at full quality** there, which keeps up to 800,000. The Demo Robot's tubes are flat both
+  ways (499,753 and 799,890 triangles). If you build with your own config that says `triangle_budget: 300000`, change
+  it to `500000` first.
 - Playwright's Chromium and WebKit may have no H.264 encoder. There, `e2e/motion.spec.ts` checks the message and the
   range picture. `--project=chrome-webgpu` on a Mac makes a full-length video; on CI it is 12 frames, because
   drawing without a graphics chip takes seconds a frame.
