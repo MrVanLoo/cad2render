@@ -2,7 +2,7 @@
 // can't be missed on any tab, and errors stay. Lighting that fails to load is one of them.
 import { expect, test, type Page } from '@playwright/test';
 import { TABS } from '../src/app/Tabs';
-import { yUpExportModel } from './make-glb';
+import { asGltf, smokeModel, yUpExportModel } from './make-glb';
 import { expectControlsInView, openTab, skipInCiChromium } from './ui';
 
 const SIZES = [
@@ -143,4 +143,21 @@ test('lighting that fails to load says so on every tab, until it loads', async (
   await environment.selectOption('workshop');
   await expect(page.getByTestId('env-encoding')).not.toHaveAttribute('data-encoding', 'fallback');
   await expect(warning).toHaveCount(0);
+});
+
+test('a .gltf file opens like a GLB, and one that cannot be read gets a short message', async ({ page }) => {
+  skipInCiChromium();
+  await open(page);
+  const glb = await smokeModel();
+  const give = (name: string, buffer: Buffer): Promise<void> => page.getByTestId('file-input').setInputFiles({ name, mimeType: 'model/gltf+json', buffer });
+  await give('smoke.gltf', asGltf(glb));
+  await expect(page.getByTestId('part-row')).toHaveCount(4);
+  await expect(page.getByTestId('error')).toHaveCount(0);
+
+  await give('split.gltf', asGltf(glb, 'split.bin'));
+  await expect(page.getByTestId('error')).toHaveText(/Couldn't read split\.gltf: its shapes are in a separate file, "split\.bin"\. Export a GLB instead: it keeps everything in one file\./);
+  await give('damaged.gltf', asGltf(glb, `data:application/octet-stream;base64,${'!'.repeat(9000)}`));
+  await expect(page.getByTestId('error')).toContainText("Couldn't read damaged.gltf: the shapes in it are damaged.");
+  expect((await page.getByTestId('error').innerText()).length).toBeLessThan(300);
+  await expect(page.getByTestId('part-row')).toHaveCount(4); // the last model is still open
 });

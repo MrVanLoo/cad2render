@@ -175,3 +175,12 @@ export function bigModel(triangles: number, parts: number): Promise<Uint8Array> 
   }
   return new NodeIO().writeBinary(doc);
 }
+
+/** The same model as a .gltf file: JSON, with its shapes inside or, given `uri`, wherever that points. */
+export function asGltf(glb: Uint8Array, uri?: string): Buffer {
+  const file = Buffer.from(glb);
+  const jsonEnd = 20 + file.readUInt32LE(12);
+  const json = JSON.parse(file.toString('utf8', 20, jsonEnd)) as { buffers: Array<{ uri?: string }> };
+  json.buffers[0]!.uri = uri ?? `data:application/octet-stream;base64,${file.toString('base64', jsonEnd + 8)}`;
+  return Buffer.from(JSON.stringify(json));
+}
