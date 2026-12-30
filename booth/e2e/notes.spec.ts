@@ -2,7 +2,7 @@
 // can't be missed on any tab, and errors stay. Lighting that fails to load is one of them.
 import { expect, test, type Page } from '@playwright/test';
 import { TABS } from '../src/app/Tabs';
-import { asGltf, smokeModel, yUpExportModel } from './make-glb';
+import { asGltf, facesGltf, smokeModel, yUpExportModel } from './make-glb';
 import { expectControlsInView, openTab, skipInCiChromium } from './ui';
 
 const SIZES = [
@@ -160,4 +160,10 @@ test('a .gltf file opens like a GLB, and one that cannot be read gets a short me
   await expect(page.getByTestId('error')).toContainText("Couldn't read damaged.gltf: the shapes in it are damaged.");
   expect((await page.getByTestId('error').innerText()).length).toBeLessThan(300);
   await expect(page.getByTestId('part-row')).toHaveCount(4); // the last model is still open
+
+  // A part from Onshape's robot export: one row for each color, not for each face.
+  await give('pulley.gltf', facesGltf());
+  await expect(page.getByTestId('error')).toHaveCount(0);
+  await expect(page.getByTestId('part-row')).toHaveCount(2);
+  await expect(page.getByTestId('part-row').first()).toContainText('Color #');
 });
