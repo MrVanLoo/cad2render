@@ -87,7 +87,7 @@ test('a robot from cad2ascope moves, saves a video and a range picture, and send
     await shortVideo(page);
     const download = page.waitForEvent('download');
     await press(page, 'Make video');
-    await expect(page.getByTestId('motion-progress')).toContainText(/Frame \d+ of 120/);
+    await expect(page.getByTestId('motion-progress')).toContainText(new RegExp(`Frame \\d+ of ${FRAMES}`));
     const file = await download;
     expect(file.suggestedFilename()).toBe('cad2ascope-Robot_Made_Up-moving.mp4');
     const bytes = readFileSync(await file.path());
@@ -97,7 +97,7 @@ test('a robot from cad2ascope moves, saves a video and a range picture, and send
     await expect(page.getByTestId('motion-result')).toContainText('Saved cad2ascope-Robot_Made_Up-moving.mp4');
 
     await press(page, 'Make video');
-    await expect(page.getByTestId('motion-progress')).toContainText(/Frame \d+ of 120/);
+    await expect(page.getByTestId('motion-progress')).toContainText(new RegExp(`Frame \\d+ of ${FRAMES}`));
     await press(page, 'Cancel');
     await expect(page.getByRole('button', { name: 'Make video' })).toBeEnabled();
     await expect(page.getByTestId('motion-result')).toHaveCount(0);
