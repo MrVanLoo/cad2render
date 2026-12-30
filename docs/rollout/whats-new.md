@@ -2,9 +2,9 @@
 
 For students and teachers. The version is at the top of the booth, next to **Save setup**.
 
-## Next
+## December 30, 2026
 
-Not online yet.
+Online now. The version at the top of the booth still says 0.3.1.
 
 - **Make videos.** The new **Motion** tab turns your model on a turntable and saves an MP4 for your slides.
 - **Or make a GIF.** Under **File**, pick **GIF**. It plays by itself, over and over. The page tells you about how
