@@ -35,11 +35,13 @@ function rendererPrefFromUrl(): 'auto' | 'webgl' {
 }
 
 /**
- * The other cad2 tools. New tabs, so a click never loses the model and its overrides.
+ * The menu, in the same order on every cad2 page. New tabs, so a click never loses the model and its overrides.
  */
-const CAD2_TOOLS = [
+const CAD2_MENU = [
+  { name: 'cad2tools', url: 'https://cad2tools.org' },
   { name: 'cad2ascope', url: 'https://ascope.cad2tools.org' },
   { name: 'cad2mosim-mod', url: 'https://mosim.cad2tools.org' },
+  { name: 'cad2render', url: null }, // this page
   { name: 'cad2wireframe', url: 'https://wireframe.cad2tools.org' },
 ] as const;
 
@@ -536,12 +538,18 @@ export function App(): JSX.Element {
           </button>
         </div>
         <nav aria-label="cad2 tools (open in a new tab)">
-          {CAD2_TOOLS.map((t) => (
-            <a key={t.name} href={t.url} target="_blank" rel="noopener noreferrer" title="Opens in a new tab" onClick={() => count.otherTool()}>
-              {t.name}
-            </a>
-          ))}
-          <span aria-current="page">cad2render</span>
+          {CAD2_MENU.map((t) =>
+            t.url === null ? (
+              <span key={t.name} aria-current="page">
+                {t.name}
+              </span>
+            ) : (
+              // The home page isn't a tool, so a click on it isn't counted as one.
+              <a key={t.name} href={t.url} target="_blank" rel="noopener noreferrer" title="Opens in a new tab" onClick={() => t.name !== 'cad2tools' && count.otherTool()}>
+                {t.name}
+              </a>
+            ),
+          )}
         </nav>
       </header>
 
