@@ -47,9 +47,8 @@ Tasks that need a person (Onshape UI, Safari, accounts, decisions) are in
 **Render Material** sets what each part is made of. **Render Check** finds parts you missed. You add them to
 Onshape once.
 
-> LINK COMING: the public Onshape document isn't online yet. Its link goes here.
-
-1. Copy the link to the **cad2render features** document.
+1. Copy the link to the [**cad2render features**](https://cad.onshape.com/documents/e8deac30064deef236a8a79d/w/7f43d2fd4d23817b6fd88dad/e/f900b3d0e8db77669c9bc88d) document. It also
+   has a PDF guide.
 2. Open one of your own Part Studios. On the Feature toolbar, click the **Add Feature** icon.
 3. Paste the link into the search box, then click the document's name.
 4. Click **Render Material** and **Render Check**. Each one shows up on your toolbar.

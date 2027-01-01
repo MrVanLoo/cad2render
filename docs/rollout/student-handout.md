@@ -18,9 +18,8 @@ plywood, or clear acrylic.
 
 **The first time only,** add the features to your toolbar:
 
-> LINK COMING: Mr. Van Loo will give you the link to the **cad2render features** document.
-
-1. Copy the link.
+1. Copy the link to the [**cad2render features**](https://cad.onshape.com/documents/e8deac30064deef236a8a79d/w/7f43d2fd4d23817b6fd88dad/e/f900b3d0e8db77669c9bc88d)
+   document.
 2. In your Part Studio, click the **Add Feature** icon on the toolbar.
 3. Paste the link into the search box, then click the document's name.
 4. Click **Render Material** and **Render Check**, then close the box with the X.

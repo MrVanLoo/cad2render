@@ -2,6 +2,12 @@
 
 For students and teachers. The version is at the top of the booth, next to **Save setup**.
 
+## December 31, 2026
+
+- **Set materials in Onshape.** The new [**cad2render features**](https://cad.onshape.com/documents/e8deac30064deef236a8a79d/w/7f43d2fd4d23817b6fd88dad/e/f900b3d0e8db77669c9bc88d)
+  document has two free features for your Onshape toolbar. **Render Material** sets what a part is made of, and
+  **Render Check** finds parts you missed. The PDF in that document has the steps. The **Parts** tab links to it too.
+
 ## December 30, 2026
 
 Online now. The version at the top of the booth still says 0.3.1.

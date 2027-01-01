@@ -133,6 +133,7 @@ fieldset { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
 legend { padding: 0; }
 aside label { display: grid; gap: 2px; margin: 8px 0; }
 aside label.check { display: flex; align-items: center; gap: 8px; }
+.onshape-note { margin-bottom: 10px; }
 .handoff ol { margin: 4px 0 0; padding-left: 18px; }
 .handoff li { margin-bottom: 4px; }
 .handoff code { font: inherit; font-weight: 600; overflow-wrap: anywhere; }

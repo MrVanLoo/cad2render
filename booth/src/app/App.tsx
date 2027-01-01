@@ -45,6 +45,9 @@ const CAD2_MENU = [
   { name: 'cad2wireframe', url: 'https://wireframe.cad2tools.org' },
 ] as const;
 
+/** The public Onshape document with Render Material and Render Check (docs/handoff/onshape-features-release.md). */
+const ONSHAPE_FEATURES = 'https://cad.onshape.com/documents/e8deac30064deef236a8a79d/w/7f43d2fd4d23817b6fd88dad/e/f900b3d0e8db77669c9bc88d';
+
 const RENDERER_LABEL: Record<RendererKind, string> = { webgpu: 'WebGPU', webgl: 'WebGL' };
 
 function download(blob: Blob, name: string): void {
@@ -940,6 +943,13 @@ export function App(): JSX.Element {
           </TabPanel>
           <TabPanel name="Parts" selected={tab}>
             <h2 id="parts-heading">Parts and materials</h2>
+            <p class="muted small onshape-note">
+              Using Onshape? Add the free{' '}
+              <a href={ONSHAPE_FEATURES} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+                Render Material feature
+              </a>{' '}
+              to set materials in your CAD. They come with your GLB.
+            </p>
             {model ? (
               <>
                 {/* data-size: width, depth, height in mm (presets frame), for the e2e up-axis checks. */}
