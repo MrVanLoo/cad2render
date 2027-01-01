@@ -100,7 +100,7 @@ jobs:
           key: booth-assets-${{ hashFiles('shared/assets/manifest.json') }}
       - name: Download what the cache doesn't have, and check every SHA-256
         run: python3 shared/assets/fetch_assets.py --consumer booth
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           cache-dependency-glob: render-queue/uv.lock
       - run: uv python install 3.12

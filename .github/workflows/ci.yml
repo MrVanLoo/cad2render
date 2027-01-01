@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the pin check compares against the base branch
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           cache-dependency-glob: render-queue/uv.lock
       - run: uv python install 3.12
@@ -136,7 +136,7 @@ jobs:
       - run: pnpm -C booth install --frozen-lockfile
       - run: pnpm -C booth exec playwright install --with-deps ${{ matrix.browser }}
       # The e2e global setup writes the synthetic fixture stand-ins with shared/glb/tools/synth.py.
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           cache-dependency-glob: render-queue/uv.lock
       - run: uv python install 3.12
@@ -240,7 +240,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           cache-dependency-glob: render-queue/uv.lock
       - run: uv python install 3.12
@@ -326,7 +326,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           cache-dependency-glob: render-queue/uv.lock
       # pnpm audit reads the lockfile, so no install is needed. The first call prints every
