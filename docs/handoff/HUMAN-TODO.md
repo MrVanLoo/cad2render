@@ -196,8 +196,8 @@ approval, then reopen the ruleset; it starts enforcing on its own.
 
 ## 9. Run spike S10 with a test student
 
-- **The features are online (2026-12-31).** The checks left are at the top of
-  [onshape-features-release.md](onshape-features-release.md). They cover most of the UI checks in item 2.
+- **The features are online (2026-12-31).** What Bill has checked is at the top of
+  [onshape-features-release.md](onshape-features-release.md).
 - Then add the features from a test student account, publish v1.0.1, and check that the student can update.
 - The [student handout](../rollout/student-handout.md) has the steps now, from Onshape's help pages. Fix them if
   the test shows something else. It costs zero API calls.

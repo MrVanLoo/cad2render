@@ -3,7 +3,8 @@
 **Online since 2026-12-31:** [cad2render features](https://cad.onshape.com/documents/e8deac30064deef236a8a79d/w/7f43d2fd4d23817b6fd88dad/e/f900b3d0e8db77669c9bc88d).
 It opens without signing in, and its code tab starts with version 1.0.0. The feature
 names work: Bill saw `Render: Brass (1 part)` while signed in. Without signing in, the list says only "Render Material".
-Still to confirm: the other checks in part 2, and adding the features from a second account.
+Bill also exported parts and checked them in Render Booth, and added both features from another account with the
+**Custom features** button.
 
 For Bill. This makes one public Onshape document, **cad2render features**, that any team can add the two
 features from. It takes no API calls. Everything to paste is in one file, with no imports to connect.
