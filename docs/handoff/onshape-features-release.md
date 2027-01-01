@@ -1,5 +1,11 @@
 # Put Render Material and Render Check online
 
+**Online since 2026-12-31:** [cad2render features](https://cad.onshape.com/documents/e8deac30064deef236a8a79d/w/7f43d2fd4d23817b6fd88dad/e/f900b3d0e8db77669c9bc88d).
+It opens without signing in, and its code tab starts with version 1.0.0. The feature
+names work: Bill saw `Render: Brass (1 part)` while signed in. Without signing in, the list says only "Render Material".
+Bill also exported parts and checked them in Render Booth, and added both features from another account with the
+**Custom features** button.
+
 For Bill. This makes one public Onshape document, **cad2render features**, that any team can add the two
 features from. It takes no API calls. Everything to paste is in one file, with no imports to connect.
 
@@ -64,8 +70,8 @@ and click the X next to **All Onshape users**.
 2. Copy the document's link.
 3. From a second account, follow the [steps for teams](../../README.md#add-the-features-to-onshape). A free account
    that isn't part of the school is the best test.
-4. Give Claude the link. A small pull request then fills in the blanks marked `LINK COMING` and adds the link to
-   the booth.
+4. Done: the link is in the README, the student handout and the booth's **Parts** tab (`ONSHAPE_FEATURES` in
+   `booth/src/app/App.tsx`). If the document ever moves, change all of them.
 
 ## Later: a new version
 

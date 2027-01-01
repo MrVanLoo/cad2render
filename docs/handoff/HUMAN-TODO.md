@@ -75,7 +75,7 @@ built and merged. See [PROGRESS.md](PROGRESS.md) for the full status.
   library and all three features in one studio (the MCP can't set up cross-studio imports). Its
   features show in the Custom features menu of any Part Studio in that document.
 - **Left for you, in the Onshape UI** (the MCP can't see the UI):
-  - the feature list names: `Render: Aluminum, anodized red (3 parts)` and `Render Request #3`;
+  - the feature list name `Render Request #3` (Render Material's names work, seen 2026-12-31);
   - only solid parts can be picked; the Color and Brightness boxes appear for the right families;
     Render Request's two-button rows;
   - Render Check's red highlight while its dialog is open;
@@ -196,9 +196,8 @@ approval, then reopen the ruleset; it starts enforcing on its own.
 
 ## 9. Run spike S10 with a test student
 
-- **First, put the features online:** follow [onshape-features-release.md](onshape-features-release.md). It
-  makes one public document with Render Material and Render Check, from one file to paste. It also covers
-  most of the UI checks in item 2.
+- **The features are online (2026-12-31).** What Bill has checked is at the top of
+  [onshape-features-release.md](onshape-features-release.md).
 - Then add the features from a test student account, publish v1.0.1, and check that the student can update.
 - The [student handout](../rollout/student-handout.md) has the steps now, from Onshape's help pages. Fix them if
   the test shows something else. It costs zero API calls.
